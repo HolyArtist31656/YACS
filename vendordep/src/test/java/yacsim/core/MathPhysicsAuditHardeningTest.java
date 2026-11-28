@@ -73,8 +73,7 @@ final class MathPhysicsAuditHardeningTest {
     ProjectileSpec spec = ProjectileSpec.rebuiltFuel();
     AerodynamicCorrectionConfig coarse =
         new AerodynamicCorrectionConfig(true, true, 0.5, 0.4, 0.002);
-    AerodynamicCorrectionConfig fine =
-        new AerodynamicCorrectionConfig(true, true, 0.5, 0.4, 0.001);
+    AerodynamicCorrectionConfig fine = new AerodynamicCorrectionConfig(true, true, 0.5, 0.4, 0.001);
 
     ProjectilePhysicsSim simCoarse = new ProjectilePhysicsSim().withAerodynamicCorrections(coarse);
     ProjectilePhysicsSim simFine = new ProjectilePhysicsSim().withAerodynamicCorrections(fine);
