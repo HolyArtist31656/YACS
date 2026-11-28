@@ -44,8 +44,8 @@ final class MathPhysicsAuditHardeningTest {
 
   @Test
   void calibrationFitterReturnsNaNValidationMetricsWhenValidationFractionIsZero() {
-    ProjectileSpec spec = ProjectileSpec.rebuiltFuel();
-    AerodynamicCorrectionConfig aero = AerodynamicCorrectionConfig.rebuiltDefault();
+    ProjectileSpec spec = ProjectileSpec.frcFuel2026();
+    AerodynamicCorrectionConfig aero = AerodynamicCorrectionConfig.frcFuelHighFidelity();
     List<CalibrationShot> shots =
         List.of(
             new CalibrationShot(12.0, Math.toRadians(55.0), 60.0, 4.2, Math.toRadians(42.0), 1.0),
@@ -60,7 +60,7 @@ final class MathPhysicsAuditHardeningTest {
 
   @Test
   void frictionCircleUsesTrapezoidalDisplacementUnderConstantAcceleration() {
-    SensorFaultConfig cfg = SensorFaultConfig.defaults();
+    SensorFaultConfig cfg = SensorFaultConfig.realistic2027();
     FrictionCircleSlipModel model =
         new FrictionCircleSlipModel(cfg, new Pose2d(0.0, 0.0, new Rotation2d()));
     FrictionCircleSlipModel.SlipStepResult step = model.step(0.02, 1.0, 0.0, 0.0);
@@ -70,10 +70,9 @@ final class MathPhysicsAuditHardeningTest {
 
   @Test
   void rk4SubstepConvergenceHoldsWithSpinDecayEnabled() {
-    ProjectileSpec spec = ProjectileSpec.rebuiltFuel();
-    AerodynamicCorrectionConfig coarse =
-        new AerodynamicCorrectionConfig(true, true, 0.5, 0.4, 0.002);
-    AerodynamicCorrectionConfig fine = new AerodynamicCorrectionConfig(true, true, 0.5, 0.4, 0.001);
+    ProjectileSpec spec = ProjectileSpec.frcFuel2026();
+    AerodynamicCorrectionConfig coarse = new AerodynamicCorrectionConfig(true, 0.5, 0.4, 0.002);
+    AerodynamicCorrectionConfig fine = new AerodynamicCorrectionConfig(true, 0.5, 0.4, 0.001);
 
     ProjectilePhysicsSim simCoarse = new ProjectilePhysicsSim().withAerodynamicCorrections(coarse);
     ProjectilePhysicsSim simFine = new ProjectilePhysicsSim().withAerodynamicCorrections(fine);
