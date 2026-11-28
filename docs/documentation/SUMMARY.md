@@ -27,3 +27,5 @@
 ## Reference
 
 * [Manifest Schema, Physics Defaults & Troubleshooting](reference/manifest-and-physics-reference.md)
+
+* [Robust Shot Selection & Kicker Trim](guides/robust-shot-and-kicker-trim.md)
