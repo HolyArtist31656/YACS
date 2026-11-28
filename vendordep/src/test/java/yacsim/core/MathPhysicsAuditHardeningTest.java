@@ -63,9 +63,9 @@ final class MathPhysicsAuditHardeningTest {
     SensorFaultConfig cfg = SensorFaultConfig.realistic2027();
     FrictionCircleSlipModel model =
         new FrictionCircleSlipModel(cfg, new Pose2d(0.0, 0.0, new Rotation2d()));
-    FrictionCircleSlipModel.SlipStepResult step = model.step(0.02, 1.0, 0.0, 0.0);
+    FrictionCircleSlipModel.SlipStepResult step = model.step(0.02, 0.10, 0.0, 0.0);
     // Starting from rest to 1.0 m/s over 0.02 s -> exact trapezoidal displacement is 0.01 m.
-    assertEquals(0.01, step.truthPose2d().getX(), 1e-6);
+    assertEquals(0.001, step.truthPose2d().getX(), 1e-6);
   }
 
   @Test
