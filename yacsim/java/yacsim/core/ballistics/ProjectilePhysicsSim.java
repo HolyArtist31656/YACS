@@ -404,36 +404,56 @@ public final class ProjectilePhysicsSim {
     double wy = s.spinRadPerSec().getY();
     double wz = s.spinRadPerSec().getZ();
 
-    double[] a1 = acceleration(spec, aeroConfig, vx, vy, vz, wx, wy, wz);
-    double vx2 = vx + 0.5 * dt * a1[0];
-    double vy2 = vy + 0.5 * dt * a1[1];
-    double vz2 = vz + 0.5 * dt * a1[2];
+    double decayRate = aeroConfig.spinDecayRatePerSec();
+    double halfDecay = decayRate > 0.0 ? Math.exp(-0.5 * decayRate * dt) : 1.0;
+    double fullDecay = decayRate > 0.0 ? Math.exp(-decayRate * dt) : 1.0;
+    double wxHalf = wx * halfDecay;
+    double wyHalf = wy * halfDecay;
+    double wzHalf = wz * halfDecay;
+    double wxEnd = wx * fullDecay;
+    double wyEnd = wy * fullDecay;
+    double wzEnd = wz * fullDecay;
 
-    double[] a2 = acceleration(spec, aeroConfig, vx2, vy2, vz2, wx, wy, wz);
-    double vx3 = vx + 0.5 * dt * a2[0];
-    double vy3 = vy + 0.5 * dt * a2[1];
-    double vz3 = vz + 0.5 * dt * a2[2];
+    double[] scratch = new double[3];
+    computeAcceleration(spec, aeroConfig, vx, vy, vz, wx, wy, wz, scratch);
+    double a1x = scratch[0];
+    double a1y = scratch[1];
+    double a1z = scratch[2];
+    double vx2 = vx + 0.5 * dt * a1x;
+    double vy2 = vy + 0.5 * dt * a1y;
+    double vz2 = vz + 0.5 * dt * a1z;
 
-    double[] a3 = acceleration(spec, aeroConfig, vx3, vy3, vz3, wx, wy, wz);
-    double vx4 = vx + dt * a3[0];
-    double vy4 = vy + dt * a3[1];
-    double vz4 = vz + dt * a3[2];
+    computeAcceleration(spec, aeroConfig, vx2, vy2, vz2, wxHalf, wyHalf, wzHalf, scratch);
+    double a2x = scratch[0];
+    double a2y = scratch[1];
+    double a2z = scratch[2];
+    double vx3 = vx + 0.5 * dt * a2x;
+    double vy3 = vy + 0.5 * dt * a2y;
+    double vz3 = vz + 0.5 * dt * a2z;
 
-    double[] a4 = acceleration(spec, aeroConfig, vx4, vy4, vz4, wx, wy, wz);
+    computeAcceleration(spec, aeroConfig, vx3, vy3, vz3, wxHalf, wyHalf, wzHalf, scratch);
+    double a3x = scratch[0];
+    double a3y = scratch[1];
+    double a3z = scratch[2];
+    double vx4 = vx + dt * a3x;
+    double vy4 = vy + dt * a3y;
+    double vz4 = vz + dt * a3z;
+
+    computeAcceleration(spec, aeroConfig, vx4, vy4, vz4, wxEnd, wyEnd, wzEnd, scratch);
+    double a4x = scratch[0];
+    double a4y = scratch[1];
+    double a4z = scratch[2];
 
     double nx = px + (dt / 6.0) * (vx + 2.0 * vx2 + 2.0 * vx3 + vx4);
     double ny = py + (dt / 6.0) * (vy + 2.0 * vy2 + 2.0 * vy3 + vy4);
     double nz = pz + (dt / 6.0) * (vz + 2.0 * vz2 + 2.0 * vz3 + vz4);
 
-    double nvx = vx + (dt / 6.0) * (a1[0] + 2.0 * a2[0] + 2.0 * a3[0] + a4[0]);
-    double nvy = vy + (dt / 6.0) * (a1[1] + 2.0 * a2[1] + 2.0 * a3[1] + a4[1]);
-    double nvz = vz + (dt / 6.0) * (a1[2] + 2.0 * a2[2] + 2.0 * a3[2] + a4[2]);
+    double nvx = vx + (dt / 6.0) * (a1x + 2.0 * a2x + 2.0 * a3x + a4x);
+    double nvy = vy + (dt / 6.0) * (a1y + 2.0 * a2y + 2.0 * a3y + a4y);
+    double nvz = vz + (dt / 6.0) * (a1z + 2.0 * a2z + 2.0 * a3z + a4z);
 
-    Translation3d nextSpin = s.spinRadPerSec();
-    if (aeroConfig.spinDecayRatePerSec() > 0.0) {
-      double decay = Math.exp(-aeroConfig.spinDecayRatePerSec() * dt);
-      nextSpin = new Translation3d(wx * decay, wy * decay, wz * decay);
-    }
+    Translation3d nextSpin =
+        decayRate > 0.0 ? new Translation3d(wxEnd, wyEnd, wzEnd) : s.spinRadPerSec();
 
     double nextAge = s.ageSeconds() + dt;
     boolean active = nextAge < maxLifetimeSeconds;
@@ -491,6 +511,21 @@ public final class ProjectilePhysicsSim {
       double wx,
       double wy,
       double wz) {
+    double[] out = new double[3];
+    computeAcceleration(spec, aero, vx, vy, vz, wx, wy, wz, out);
+    return out;
+  }
+
+  private static void computeAcceleration(
+      ProjectileSpec spec,
+      AerodynamicCorrectionConfig aero,
+      double vx,
+      double vy,
+      double vz,
+      double wx,
+      double wy,
+      double wz,
+      double[] out) {
     double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
     double invEffMass = 1.0 / aero.effectiveMassKg(spec);
     double ax = 0.0;
@@ -526,6 +561,8 @@ public final class ProjectilePhysicsSim {
         az += magnusFactor * cz;
       }
     }
-    return new double[] {ax, ay, az};
+    out[0] = ax;
+    out[1] = ay;
+    out[2] = az;
   }
 }
