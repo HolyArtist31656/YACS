@@ -10,7 +10,7 @@ import org.wpilib.math.geometry.Rotation2d;
 /**
  * Friction-circle swerve traction and wheel-slip model clamping total carpet traction force to
  * {@code mu * m * g} (equivalently {@code mu * m * g / 4} per module). When commanded acceleration
- * exceeds carpet grip, wheel-encoder odometry advances faster than true chassis motion—decoupling
+ * exceeds carpet grip, wheel-encoder odometry advances faster than true chassis motion - decoupling
  * fused odometry from {@code SimTruthPose3d} so teams can test skid detection and vision recovery.
  */
 public final class FrictionCircleSlipModel {
@@ -54,14 +54,16 @@ public final class FrictionCircleSlipModel {
 
     boolean slipping = reqAccel > maxAccelMps2;
     double scale = slipping ? (maxAccelMps2 / reqAccel) : 1.0;
+    double prevVx = truthVx;
+    double prevVy = truthVy;
     truthVx += reqAx * scale * dtSeconds;
     truthVy += reqAy * scale * dtSeconds;
 
     double dTheta = omegaRadPerSec * dtSeconds;
     truthPose =
         new Pose2d(
-            truthPose.getX() + truthVx * dtSeconds,
-            truthPose.getY() + truthVy * dtSeconds,
+            truthPose.getX() + 0.5 * (prevVx + truthVx) * dtSeconds,
+            truthPose.getY() + 0.5 * (prevVy + truthVy) * dtSeconds,
             new Rotation2d(truthPose.getRotation().getRadians() + dTheta));
 
     // Wheel encoders integrate commanded wheel speeds (creating realistic skid drift when slipping)

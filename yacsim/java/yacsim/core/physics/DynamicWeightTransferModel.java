@@ -95,9 +95,11 @@ public final class DynamicWeightTransferModel {
     double frontFrac = 0.5 + (cgX / wheelbaseMeters);
     double leftFrac = 0.5 + (cgY / trackwidthMeters);
 
-    // Effective inertial + gravity slope accelerations along robot +X and +Y
-    double effAx = ax + GRAVITY_MPS2 * Math.sin(pitch);
-    double effAy = ay - GRAVITY_MPS2 * Math.sin(roll);
+    // Effective inertial + gravity slope accelerations in WPILib NWU (+X fwd, +Y left, +Z up):
+    // Positive pitch (nose down around +Y) shifts weight forward -> negative effAx.
+    // Positive roll (right side down around +X) shifts weight right -> positive effAy.
+    double effAx = ax - GRAVITY_MPS2 * Math.sin(pitch);
+    double effAy = ay + GRAVITY_MPS2 * Math.sin(roll);
 
     // Longitudinal transfer: accelerating forward (+X) shifts load from front to rear
     double deltaFront = -(totalMassKg * effAx * cgZ) / wheelbaseMeters;

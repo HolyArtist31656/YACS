@@ -140,7 +140,7 @@ public final class BallisticCalibrationFitter {
     int trainCount = shuffled.size() - valCount;
     List<CalibrationShot> trainShots = shuffled.subList(0, trainCount);
     List<CalibrationShot> valShots =
-        valCount > 0 ? shuffled.subList(trainCount, shuffled.size()) : trainShots;
+        valCount > 0 ? shuffled.subList(trainCount, shuffled.size()) : List.of();
 
     double cd = baseline.dragCoefficient();
     double cm = baseline.magnusLiftCoefficient();
@@ -215,16 +215,22 @@ public final class BallisticCalibrationFitter {
 
     double[] trainMetrics =
         evaluateRmse(fittedSpec, fittedAero, launchHeightMeters, targetHeightMeters, trainShots);
-    double[] valMetrics =
-        evaluateRmse(fittedSpec, fittedAero, launchHeightMeters, targetHeightMeters, valShots);
+    double valRangeRmse = Double.NaN;
+    double valEntryAngleRmseDeg = Double.NaN;
+    if (!valShots.isEmpty()) {
+      double[] valMetrics =
+          evaluateRmse(fittedSpec, fittedAero, launchHeightMeters, targetHeightMeters, valShots);
+      valRangeRmse = valMetrics[0];
+      valEntryAngleRmseDeg = Math.toDegrees(valMetrics[1]);
+    }
 
     return new CalibrationResult(
         fittedSpec,
         fittedAero,
         trainMetrics[0],
-        valMetrics[0],
+        valRangeRmse,
         Math.toDegrees(trainMetrics[1]),
-        Math.toDegrees(valMetrics[1]),
+        valEntryAngleRmseDeg,
         trainCount,
         valCount);
   }
