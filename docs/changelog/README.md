@@ -1,5 +1,9 @@
 # Changelog
 
+## v2027.6.6-alpha7 (2026-11-28)
+- Added `YacsimWpilogReplayGateTest` verifying binary `.wpilog` replay via pure-Java WPILib `DataLogReader` with strict timestamp monotonicity and `0.0 m` golden `RobustShotSelector` parity.
+- Added root `AGENTS.md` + `CLAUDE.md`, full 11-package GitBook API reference (`docs/api-reference/packages/`), and three new how-to guides (noisy sensors, ballistics calibration/replay, and YAMS 2027 mechanism bridging).
+
 ## v2027.6.6-alpha6 (2026-11-28)
 - Added `YacsimDeterminismAndReplayTest` verifying bit-exact `0.0 m` delta repeatability for `RobustShotSelector` and 500-trial monotonic/clamped bounds for `ConstantRpmKickerTrimModel`.
 
@@ -13,6 +17,4 @@
 - Added `MathPhysicsAuditHardeningTest`.
 
 ## v2027.6.6-alpha1 (2026-11-27)
-- Added `DynamicWeightTransferModel`, `TireSlipCurveModel`, `TerrainBumpHeightmap`, and `PathTrajectoryValidator` with 5 new JUnit 5 + seeded fuzz tests (96/96 tests passing).
-- Added CAD camera coordinate extraction (`CadCameraExtractionTest`) and YAMS 2027 Commands v3 SPI pose bridge (`Yams2027SpiBridgeTest`).
-- Synced all examples and vendordeps to WPILib `2027.0.0-alpha-8` and Java 25.
+- Added `DynamicWeightTransferModel`, `TireSlipCurveModel`, `TerrainBumpHeightmap`, `PathTrajectoryValidator`, `CadCameraExtractionTest`, and `Yams2027SpiBridgeTest` on WPILib `2027.0.0-alpha-8` and Java 25.

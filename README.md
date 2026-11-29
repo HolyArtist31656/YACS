@@ -1,11 +1,11 @@
-# YACS — Yet Another CAD Simulator
+# YACS - Yet Another CAD Simulator
 
 [![CI](https://github.com/HolyArtist31656/YACS/actions/workflows/ci.yml/badge.svg)](https://github.com/HolyArtist31656/YACS/actions/workflows/ci.yml)
 [![WPILib](https://img.shields.io/badge/WPILib-2027.0.0--alpha--8-blue)](https://github.com/wpilibsuite/allwpilib/releases)
 [![Java](https://img.shields.io/badge/Java-25-orange)](https://openjdk.org/)
 [![License: LGPL-3.0](https://img.shields.io/badge/License-LGPL--3.0-green.svg)](LICENSE.txt)
 
-Turn your Onshape CAD assembly or URDF into a physics-validated **3D FRC 2027 digital twin** — with automated camera transform extraction, 4-corner dynamic CG weight transfer, Pacejka tire slip, field bump terrain, RK4 aerodynamic ballistics, and CI trajectory validation.
+Turn your Onshape CAD assembly or URDF into a physics-validated **3D FRC 2027 digital twin** - with automated camera transform extraction, 4-corner dynamic CG weight transfer, Pacejka tire slip, field bump terrain, RK4 aerodynamic ballistics, and CI trajectory validation.
 
 <p align="center">
   <img src="docs/documentation/.gitbook/assets/yacs-pipeline-architecture.png" alt="YACSim CAD-to-Physics Simulation Pipeline" width="900">

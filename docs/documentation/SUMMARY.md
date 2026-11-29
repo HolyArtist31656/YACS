@@ -15,9 +15,13 @@
 ## How-To Guides
 
 * [How do I export Onshape CAD and camera transforms?](how-to/export-onshape-and-cameras.md)
+* [How do I bridge YAMS 2027 mechanisms, nested URDF chains, and dual-pose swerve?](how-to/bridge-yams-2027-mechanisms.md)
 * [How do I simulate field bumps and tire slip?](how-to/simulate-bumps-and-tire-slip.md)
+* [How do I simulate noisy QuestNav VIO, 3D LiDAR, and friction-circle wheel slip?](how-to/simulate-noisy-sensors-and-faults.md)
 * [How do I validate YAPL trajectories before competition?](how-to/validate-yapl-trajectories-in-ci.md)
 * [How do I simulate 3D ballistics and tune drag?](how-to/simulate-3d-ballistics-and-tune-drag.md)
+* [How do I calibrate 3D ballistics with holdout validation and verify .wpilog replay?](how-to/calibrate-ballistics-and-replay-wpilog.md)
+* [How do I select perturbation-robust shots and constant-RPM kicker trim?](how-to/robust-shot-and-kicker-trim.md)
 
 ## Understanding
 
@@ -27,5 +31,3 @@
 ## Reference
 
 * [Manifest Schema, Physics Defaults & Troubleshooting](reference/manifest-and-physics-reference.md)
-
-* [Robust Shot Selection & Kicker Trim](guides/robust-shot-and-kicker-trim.md)
