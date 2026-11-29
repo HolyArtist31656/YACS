@@ -1,5 +1,8 @@
 # Changelog
 
+## v2027.6.6-alpha6 (2026-11-28)
+- Added `YacsimDeterminismAndReplayTest` verifying bit-exact `0.0 m` delta repeatability for `RobustShotSelector` and 500-trial monotonic/clamped bounds for `ConstantRpmKickerTrimModel`.
+
 ## v2027.6.6-alpha5 (2026-11-28)
 - Added `RobustShotSelector` for perturbation-sensitivity shot ranking across range, speed, and wind errors.
 - Added `ConstantRpmKickerTrimModel` for fixed-RPM flywheel shooting with clamped hood pitch and kicker velocity trim.
