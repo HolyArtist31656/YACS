@@ -26,7 +26,8 @@ class YacsAuditFixesNov29Test {
     assertEquals(1.25, muPeak, 1e-6);
 
     TireSlipCurveModel highC = new TireSlipCurveModel(new TireConfig(1.25, 0.9, 0.12, 10.0, 2.2));
-    assertTrue(highC.frictionCoefficient(0.06) > 0.5, "High shapeC must not flip denominator negative");
+    assertTrue(
+        highC.frictionCoefficient(0.06) > 0.5, "High shapeC must not flip denominator negative");
   }
 
   @Test
