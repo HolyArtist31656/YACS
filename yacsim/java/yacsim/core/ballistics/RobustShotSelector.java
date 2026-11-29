@@ -56,30 +56,37 @@ public final class RobustShotSelector {
       if (nom.isEmpty()) {
         continue;
       }
+      double vHi = c.launchSpeedMps() + DV_MPS;
+      double vLo = Math.max(1.0, c.launchSpeedMps() - DV_MPS);
+      double pHi = Math.min(Math.PI * 0.49, c.hoodPitchRad() + DPITCH_RAD);
+      double pLo = Math.max(0.05, c.hoodPitchRad() - DPITCH_RAD);
+      if (vHi <= vLo + 1e-9 || pHi <= pLo + 1e-9) {
+        continue;
+      }
       Optional<ProjectilePhysicsSim.LandingObservation> vPlus =
-          simulate(sim, spec, launchPos, targetHeightMeters, c.launchSpeedMps() + DV_MPS,
+          simulate(sim, spec, launchPos, targetHeightMeters, vHi,
               c.hoodPitchRad(), c.backspinRadPerSec());
       Optional<ProjectilePhysicsSim.LandingObservation> vMinus =
-          simulate(sim, spec, launchPos, targetHeightMeters,
-              Math.max(1.0, c.launchSpeedMps() - DV_MPS), c.hoodPitchRad(), c.backspinRadPerSec());
+          simulate(sim, spec, launchPos, targetHeightMeters, vLo,
+              c.hoodPitchRad(), c.backspinRadPerSec());
       Optional<ProjectilePhysicsSim.LandingObservation> pPlus =
           simulate(sim, spec, launchPos, targetHeightMeters, c.launchSpeedMps(),
-              Math.min(Math.PI * 0.49, c.hoodPitchRad() + DPITCH_RAD), c.backspinRadPerSec());
+              pHi, c.backspinRadPerSec());
       Optional<ProjectilePhysicsSim.LandingObservation> pMinus =
           simulate(sim, spec, launchPos, targetHeightMeters, c.launchSpeedMps(),
-              Math.max(0.05, c.hoodPitchRad() - DPITCH_RAD), c.backspinRadPerSec());
+              pLo, c.backspinRadPerSec());
       if (vPlus.isEmpty() || vMinus.isEmpty() || pPlus.isEmpty() || pMinus.isEmpty()) {
         continue;
       }
 
       double dRdV =
           Math.abs(vPlus.get().horizontalRangeMeters() - vMinus.get().horizontalRangeMeters())
-              / (2.0 * DV_MPS);
+              / (vHi - vLo);
       double dRdP =
           Math.abs(pPlus.get().horizontalRangeMeters() - pMinus.get().horizontalRangeMeters())
-              / (2.0 * DPITCH_RAD);
+              / (pHi - pLo);
       double rangeErr = Math.abs(nom.get().horizontalRangeMeters() - targetRangeMeters);
-      double sensitivity = dRdV * Math.abs(sigmaSpeedMps) + dRdP * Math.abs(sigmaPitchRad);
+      double sensitivity = Math.hypot(dRdV * Math.abs(sigmaSpeedMps), dRdP * Math.abs(sigmaPitchRad));
       // Penalize shallow entry angles (< 35 deg)
       double shallowPenalty = Math.max(0.0, Math.toRadians(35.0) - nom.get().entryAngleRad());
       double cost = rangeErr + sensitivity + 0.25 * shallowPenalty;
