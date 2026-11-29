@@ -1,5 +1,9 @@
 # Changelog
 
+## v2027.6.6-alpha8 (2026-11-29)
+- Added SimulatedRobotFaultModel, CadPhysicalSpecExtractor (Wave 1), and MatchDegradationSimModel (Wave 2) for online RLS and disabled-robot simulation testing.
+- Resolved Nov 29 8-repo line audit defects (A29-02) and added fault and match degradation GitBook how-to documentation.
+
 ## v2027.6.6-alpha7 (2026-11-28)
 - Added `YacsimWpilogReplayGateTest` verifying binary `.wpilog` replay via pure-Java WPILib `DataLogReader` with strict timestamp monotonicity and `0.0 m` golden `RobustShotSelector` parity.
 - Added root `AGENTS.md` + `CLAUDE.md`, full 11-package GitBook API reference (`docs/api-reference/packages/`), and three new how-to guides (noisy sensors, ballistics calibration/replay, and YAMS 2027 mechanism bridging).
