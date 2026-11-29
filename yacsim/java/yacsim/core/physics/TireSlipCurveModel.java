@@ -96,9 +96,12 @@ public final class TireSlipCurveModel {
     }
     if (s <= config.peakSlipRatio()) {
       double norm = s / config.peakSlipRatio();
-      double magic =
-          Math.sin(config.shapeC() * Math.atan(config.stiffnessB() * norm))
-              / Math.sin(config.shapeC() * Math.atan(config.stiffnessB()));
+      // Normalize effective stiffness so C * atan(bEff * norm) reaches pi/2 cleanly at norm = 1.0
+      // (avoiding premature flat-topping or negative denominators when C * atan(B) > pi/2).
+      double bPeak = Math.tan(Math.PI / (2.0 * config.shapeC()));
+      double bEff = Math.min(config.stiffnessB(), bPeak);
+      double denom = Math.sin(config.shapeC() * Math.atan(bEff));
+      double magic = Math.sin(config.shapeC() * Math.atan(bEff * norm)) / denom;
       return Math.clamp(config.peakMu() * magic, 0.0, config.peakMu());
     }
     double excess = (s - config.peakSlipRatio()) / Math.max(0.05, 1.0 - config.peakSlipRatio());

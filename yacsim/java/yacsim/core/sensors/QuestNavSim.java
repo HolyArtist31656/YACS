@@ -14,7 +14,7 @@ import org.wpilib.math.geometry.Translation3d;
 
 /**
  * Deterministic 120 Hz wired Meta Quest 3 / 3S VIO simulator ({@code QuestNav}) driven by YACSim's
- * ground-truth {@code SimTruthPose3d}. Models bounded random-walk drift, 5–10 ms wired USB-C
+ * ground-truth {@code SimTruthPose3d}. Models bounded random-walk drift, 5-10 ms wired USB-C
  * Ethernet transport latency, tracking-loss blackouts, and Phase 1 / Phase 2 {@link #resetPose}
  * field alignment snaps.
  */
@@ -68,6 +68,9 @@ public final class QuestNavSim {
    */
   public Optional<VioSample> step(double timestampSec, Pose3d truthPose3d) {
     Objects.requireNonNull(truthPose3d, "truthPose3d");
+    if (!Double.isFinite(timestampSec)) {
+      return Optional.ofNullable(latestDelivered);
+    }
     double dt = Double.isNaN(lastStepSec) ? 0.02 : Math.max(0.0, timestampSec - lastStepSec);
     lastStepSec = timestampSec;
 

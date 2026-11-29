@@ -270,8 +270,17 @@ public final class ProjectilePhysicsSim {
     double wy = spin.getY();
     double wz = spin.getZ();
 
+    double h = dtSeconds;
+    if (aeroConfig.maxInternalSubstepSeconds() > 0.0 && h > aeroConfig.maxInternalSubstepSeconds()) {
+      int substeps = (int) Math.ceil(h / aeroConfig.maxInternalSubstepSeconds());
+      h = dtSeconds / substeps;
+    }
+    double decayRate = aeroConfig.spinDecayRatePerSec();
+    double halfDecay = decayRate > 0.0 ? Math.exp(-decayRate * 0.5 * h) : 1.0;
+    double fullDecay = decayRate > 0.0 ? Math.exp(-decayRate * h) : 1.0;
+
     double t = 0.0;
-    int maxSteps = (int) Math.ceil(maxSeconds / dtSeconds);
+    int maxSteps = (int) Math.ceil(maxSeconds / h);
     double floorZ = Math.min(spec.radiusMeters(), targetHeightMeters - 0.05);
 
     for (int i = 0; i < maxSteps; i++) {
@@ -283,38 +292,42 @@ public final class ProjectilePhysicsSim {
       double prevVz = vz;
       double prevT = t;
 
+      double wxMid = wx * halfDecay;
+      double wyMid = wy * halfDecay;
+      double wzMid = wz * halfDecay;
+      double wxEnd = wx * fullDecay;
+      double wyEnd = wy * fullDecay;
+      double wzEnd = wz * fullDecay;
+
       double[] a1 = acceleration(spec, aeroConfig, vx, vy, vz, wx, wy, wz);
-      double vx2 = vx + 0.5 * dtSeconds * a1[0];
-      double vy2 = vy + 0.5 * dtSeconds * a1[1];
-      double vz2 = vz + 0.5 * dtSeconds * a1[2];
+      double vx2 = vx + 0.5 * h * a1[0];
+      double vy2 = vy + 0.5 * h * a1[1];
+      double vz2 = vz + 0.5 * h * a1[2];
 
-      double[] a2 = acceleration(spec, aeroConfig, vx2, vy2, vz2, wx, wy, wz);
-      double vx3 = vx + 0.5 * dtSeconds * a2[0];
-      double vy3 = vy + 0.5 * dtSeconds * a2[1];
-      double vz3 = vz + 0.5 * dtSeconds * a2[2];
+      double[] a2 = acceleration(spec, aeroConfig, vx2, vy2, vz2, wxMid, wyMid, wzMid);
+      double vx3 = vx + 0.5 * h * a2[0];
+      double vy3 = vy + 0.5 * h * a2[1];
+      double vz3 = vz + 0.5 * h * a2[2];
 
-      double[] a3 = acceleration(spec, aeroConfig, vx3, vy3, vz3, wx, wy, wz);
-      double vx4 = vx + dtSeconds * a3[0];
-      double vy4 = vy + dtSeconds * a3[1];
-      double vz4 = vz + dtSeconds * a3[2];
+      double[] a3 = acceleration(spec, aeroConfig, vx3, vy3, vz3, wxMid, wyMid, wzMid);
+      double vx4 = vx + h * a3[0];
+      double vy4 = vy + h * a3[1];
+      double vz4 = vz + h * a3[2];
 
-      double[] a4 = acceleration(spec, aeroConfig, vx4, vy4, vz4, wx, wy, wz);
+      double[] a4 = acceleration(spec, aeroConfig, vx4, vy4, vz4, wxEnd, wyEnd, wzEnd);
 
-      px += (dtSeconds / 6.0) * (vx + 2.0 * vx2 + 2.0 * vx3 + vx4);
-      py += (dtSeconds / 6.0) * (vy + 2.0 * vy2 + 2.0 * vy3 + vy4);
-      pz += (dtSeconds / 6.0) * (vz + 2.0 * vz2 + 2.0 * vz3 + vz4);
+      px += (h / 6.0) * (vx + 2.0 * vx2 + 2.0 * vx3 + vx4);
+      py += (h / 6.0) * (vy + 2.0 * vy2 + 2.0 * vy3 + vy4);
+      pz += (h / 6.0) * (vz + 2.0 * vz2 + 2.0 * vz3 + vz4);
 
-      vx += (dtSeconds / 6.0) * (a1[0] + 2.0 * a2[0] + 2.0 * a3[0] + a4[0]);
-      vy += (dtSeconds / 6.0) * (a1[1] + 2.0 * a2[1] + 2.0 * a3[1] + a4[1]);
-      vz += (dtSeconds / 6.0) * (a1[2] + 2.0 * a2[2] + 2.0 * a3[2] + a4[2]);
+      vx += (h / 6.0) * (a1[0] + 2.0 * a2[0] + 2.0 * a3[0] + a4[0]);
+      vy += (h / 6.0) * (a1[1] + 2.0 * a2[1] + 2.0 * a3[1] + a4[1]);
+      vz += (h / 6.0) * (a1[2] + 2.0 * a2[2] + 2.0 * a3[2] + a4[2]);
 
-      if (aeroConfig.spinDecayRatePerSec() > 0.0) {
-        double decay = Math.exp(-aeroConfig.spinDecayRatePerSec() * dtSeconds);
-        wx *= decay;
-        wy *= decay;
-        wz *= decay;
-      }
-      t += dtSeconds;
+      wx = wxEnd;
+      wy = wyEnd;
+      wz = wzEnd;
+      t += h;
 
       // Detect descending crossing of targetHeightMeters
       if (prevZ >= targetHeightMeters && pz <= targetHeightMeters && (vz < 0.0 || prevVz < 0.0)) {
@@ -325,7 +338,7 @@ public final class ProjectilePhysicsSim {
         double cvx = prevVx + alpha * (vx - prevVx);
         double cvy = prevVy + alpha * (vy - prevVy);
         double cvz = prevVz + alpha * (vz - prevVz);
-        double ct = prevT + alpha * dtSeconds;
+        double ct = prevT + alpha * h;
         double range = Math.hypot(cx - launchPositionMeters.getX(), cy - launchPositionMeters.getY());
         double horizSpeed = Math.hypot(cvx, cvy);
         double entryAngle = Math.atan2(-cvz, Math.max(1e-9, horizSpeed));
