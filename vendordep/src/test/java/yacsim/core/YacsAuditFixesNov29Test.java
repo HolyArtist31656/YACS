@@ -32,7 +32,7 @@ class YacsAuditFixesNov29Test {
 
   @Test
   void questNavSimIgnoresNonFiniteTimestampWithoutPoisoningState() {
-    QuestNavSim sim = new QuestNavSim(SensorFaultConfig.nominal2027());
+    QuestNavSim sim = new QuestNavSim(SensorFaultConfig.realistic2027());
     sim.step(0.02, new Pose3d());
     sim.step(Double.NaN, new Pose3d());
     var next = sim.step(0.04, new Pose3d());
