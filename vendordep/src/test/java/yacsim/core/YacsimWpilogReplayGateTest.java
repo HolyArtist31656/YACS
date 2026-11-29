@@ -89,7 +89,7 @@ final class YacsimWpilogReplayGateTest {
       }
       long ts = rec.getTimestamp();
       assertTrue(ts > prevTs);
-      assertTrue(ts < 5_000_000L);
+      assertTrue(ts == tsArr[samples] || ts == tsArr[samples] * 1000L);
       assertEquals(goldenRange, rec.getDouble(), 0.0);
       prevTs = ts;
       samples++;
