@@ -32,7 +32,7 @@ public final class ProjectilePhysicsSim {
    * descending.
    *
    * @param landingPositionMeters Field-frame 3D crossing point in meters.
-   * @param horizontalRangeMeters Horizontal distance traveled from launch X/Y to landing X/Y in
+   * @param horizontalRangeMeters Horizontal distance traveled from launch X/Y to landingX/Y in
    *     meters.
    * @param timeOfFlightSeconds Elapsed time from launch to target-plane crossing in seconds.
    * @param entryAngleRad Positive downward entry angle below horizontal in radians ({@code
@@ -49,6 +49,7 @@ public final class ProjectilePhysicsSim {
   private final List<FieldObstacle3d> obstacles = new ArrayList<>();
   private final List<ProjectileState> projectiles = new ArrayList<>();
   private int nextId = 1;
+  private int totalScoredCount = 0;
   private int maxActiveProjectiles = DEFAULT_MAX_ACTIVE;
   private double maxLifetimeSeconds = 6.0;
   private AerodynamicCorrectionConfig aeroConfig = AerodynamicCorrectionConfig.disabled();
@@ -99,8 +100,9 @@ public final class ProjectilePhysicsSim {
   }
 
   /**
-   * Configures the maximum number of retained projectiles (oldest entries are evicted when exceeded
-   * to keep SystemCore memory bounded).
+   * Configures the maximum number of retained projectiles in memory (oldest settled/inactive
+   * entries are evicted first when exceeded to keep SystemCore memory bounded without losing
+   * historical {@link #getScoredCount()} totals).
    *
    * @param maxActive Positive cap (default {@code 32}).
    * @return This simulator for chaining.
@@ -161,9 +163,19 @@ public final class ProjectilePhysicsSim {
             Optional.empty());
     projectiles.add(state);
     while (projectiles.size() > maxActiveProjectiles) {
-      projectiles.remove(0);
+      int evictIdx = findOldestInactiveIndex();
+      projectiles.remove(evictIdx >= 0 ? evictIdx : 0);
     }
     return state;
+  }
+
+  private int findOldestInactiveIndex() {
+    for (int i = 0; i < projectiles.size(); i++) {
+      if (!projectiles.get(i).active()) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   /**
@@ -181,7 +193,11 @@ public final class ProjectilePhysicsSim {
       if (!cur.active()) {
         continue;
       }
-      projectiles.set(i, integrateWithSubsteps(cur, dtSeconds));
+      ProjectileState next = integrateWithSubsteps(cur, dtSeconds);
+      if (!cur.scored() && next.scored()) {
+        totalScoredCount++;
+      }
+      projectiles.set(i, next);
     }
   }
 
@@ -329,17 +345,18 @@ public final class ProjectilePhysicsSim {
       wz = wzEnd;
       t += h;
 
-      // Detect descending crossing of targetHeightMeters
       if (prevZ >= targetHeightMeters && pz <= targetHeightMeters && (vz < 0.0 || prevVz < 0.0)) {
         double dz = prevZ - pz;
-        double alpha = dz > 1e-9 ? Math.max(0.0, Math.min(1.0, (prevZ - targetHeightMeters) / dz)) : 1.0;
+        double alpha =
+            dz > 1e-9 ? Math.max(0.0, Math.min(1.0, (prevZ - targetHeightMeters) / dz)) : 1.0;
         double cx = prevX + alpha * (px - prevX);
         double cy = prevY + alpha * (py - prevY);
         double cvx = prevVx + alpha * (vx - prevVx);
         double cvy = prevVy + alpha * (vy - prevVy);
         double cvz = prevVz + alpha * (vz - prevVz);
         double ct = prevT + alpha * h;
-        double range = Math.hypot(cx - launchPositionMeters.getX(), cy - launchPositionMeters.getY());
+        double range =
+            Math.hypot(cx - launchPositionMeters.getX(), cy - launchPositionMeters.getY());
         double horizSpeed = Math.hypot(cvx, cvy);
         double entryAngle = Math.atan2(-cvz, Math.max(1e-9, horizSpeed));
         double impactSpeed = Math.hypot(horizSpeed, cvz);
@@ -375,20 +392,15 @@ public final class ProjectilePhysicsSim {
     return active.toArray(new Pose3d[0]);
   }
 
-  /** @return Count of projectiles that have intersected a scoring target. */
+  /** @return Cumulative count of all projectiles that have intersected a scoring target. */
   public int getScoredCount() {
-    int count = 0;
-    for (ProjectileState p : projectiles) {
-      if (p.scored()) {
-        count++;
-      }
-    }
-    return count;
+    return totalScoredCount;
   }
 
-  /** Clears all tracked projectiles. */
+  /** Clears all tracked projectiles and resets cumulative scored count. */
   public void clearProjectiles() {
     projectiles.clear();
+    totalScoredCount = 0;
   }
 
   private ProjectileState integrateWithSubsteps(ProjectileState s, double dt) {
@@ -473,7 +485,6 @@ public final class ProjectilePhysicsSim {
     boolean scored = false;
     Optional<String> hitName = Optional.empty();
 
-    // Check 3D OBB obstacles & scoring targets
     double r = spec.radiusMeters();
     if (!obstacles.isEmpty()) {
       BoundingBox3d projBox = new BoundingBox3d(-r, -r, -r, r, r, r);
@@ -489,7 +500,6 @@ public final class ProjectilePhysicsSim {
       }
     }
 
-    // Floor contact at z = radiusMeters
     if (active && nz <= r) {
       nz = r;
       if (spec.restitution() > 0.0 && Math.abs(nvz) > FLOOR_STOP_VZ_MPS) {
@@ -543,12 +553,10 @@ public final class ProjectilePhysicsSim {
     double invEffMass = 1.0 / aero.effectiveMassKg(spec);
     double ax = 0.0;
     double ay = 0.0;
-    // Net vertical force: downward weight (-m*g) + optional upward air buoyancy (+rho*V*g)
     double az = (-spec.massKg() * spec.gravityMps2() + aero.buoyancyForceNewtons(spec)) * invEffMass;
 
     if (speed > 1e-6 && spec.airDensityKgPerM3() > 0.0) {
       double area = spec.crossSectionAreaM2();
-      // Quadratic aerodynamic drag: F_d = -0.5 * rho * Cd * A * |v| * v
       if (spec.dragCoefficient() > 0.0) {
         double dragFactor =
             -0.5 * spec.airDensityKgPerM3() * spec.dragCoefficient() * area * speed * invEffMass;
@@ -556,7 +564,6 @@ public final class ProjectilePhysicsSim {
         ay += dragFactor * vy;
         az += dragFactor * vz;
       }
-      // Magnus spin lift: F_m = 0.5 * rho * Cm * A * r * (omega x v)
       double spinMag = Math.sqrt(wx * wx + wy * wy + wz * wz);
       if (spec.magnusLiftCoefficient() > 0.0 && spinMag > 1e-6) {
         double cx = wy * vz - wz * vy;
