@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Yet Another Software Suite
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
 // Copyright (c) Yet Another Software Suite / YACSim Contributors
 // Unified YACSim v2027.5.0-alpha1 Showcase: Dual-Pose Truth + Direct DataLog + RK4 3D Ballistics + SOTM Aiming
 

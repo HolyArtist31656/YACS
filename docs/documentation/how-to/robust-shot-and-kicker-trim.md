@@ -4,7 +4,7 @@ Use this guide to pick shooter launch parameters that tolerate real-match exit-s
 
 ## Before you start
 
-This guide assumes you already have `YACSim-core` configured and a working `ProjectilePhysicsSim` (see [3D Ballistics & AdvantageScope Export](ballistics-and-advantagescope.md)).
+This guide assumes you already have `YACSim-core` configured and a working `ProjectilePhysicsSim` (see [3D Ballistics & AdvantageScope Export](simulate-3d-ballistics-and-tune-drag.md)).
 
 ## Configure robust selection and kicker trim
 

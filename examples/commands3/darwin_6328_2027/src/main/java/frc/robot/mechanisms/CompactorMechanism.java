@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Yet Another Software Suite
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
 // Copyright (c) Yet Another Software Suite / YACSim Contributors
 // Port of FRC 6328 "Darwin" Trash Compactor to YAMS 2027 (Commands v3) + YACSim
 // Reference: https://github.com/Mechanical-Advantage/RobotCode2026Public

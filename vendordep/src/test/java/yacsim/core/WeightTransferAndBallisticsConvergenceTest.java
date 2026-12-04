@@ -22,7 +22,7 @@ import yacsim.core.physics.DynamicWeightTransferModel.CornerLoads;
 import yacsim.core.sensors.FrictionCircleSlipModel;
 import yacsim.core.sensors.SensorFaultConfig;
 
-final class MathPhysicsAuditHardeningTest {
+final class WeightTransferAndBallisticsConvergenceTest {
 
   @Test
   void weightTransferFollowsWpilibNwuPitchAndRollSigns() {
