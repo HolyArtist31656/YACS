@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Yet Another Software Suite
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
 // Copyright (c) FRC Team 2181 GEARS & YACSim Contributors
 // FRC Team 2181 GEARS (2026-Comp-Code) ported to WPILib 2027 Commands v3 + YAMS + YACSim
 

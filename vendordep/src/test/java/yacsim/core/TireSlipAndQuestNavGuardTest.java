@@ -14,7 +14,7 @@ import yacsim.core.physics.TireSlipCurveModel.TreadPreset;
 import yacsim.core.sensors.QuestNavSim;
 import yacsim.core.sensors.SensorFaultConfig;
 
-class YacsAuditFixesNov29Test {
+class TireSlipAndQuestNavGuardTest {
 
   @Test
   void tireSlipCurveRisesMonotonicallyToPeakWithoutFlatToppingOrZeroGripSignFlip() {

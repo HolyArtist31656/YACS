@@ -8,10 +8,8 @@ icon: hand-wave
 
 ## Pick where to start
 
-| If you want to… | Jump to |
-| --- | --- |
-| See what YACS catches before you cut metal | [Why YACS?](why-yacs.md) |
-| Install YACS `v2027.6.6-alpha1` in your project | [Install YACS](tutorials/install-yacs.md) |
-| Go from CAD export to validated 3D sim in 4 steps | [Your First CAD-to-Sim Robot](tutorials/first-cad-sim/README.md) |
-| Automatically extract `Transform3d` camera mounts from Onshape | [How do I export Onshape CAD and camera transforms?](how-to/export-onshape-and-cameras.md) |
-| Test whether an auto path will tip your robot | [How do I validate YAPL trajectories before competition?](how-to/validate-yapl-trajectories-in-ci.md) |
+* **See what YACS catches before you cut metal** - Jump to: [Why YACS?](why-yacs.md)
+* **Install YACS `v2027.6.6-alpha1` in your project** - Jump to: [Install YACS](tutorials/install-yacs.md)
+* **Go from CAD export to validated 3D sim in 4 steps** - Jump to: [Your First CAD-to-Sim Robot](tutorials/first-cad-sim/README.md)
+* **Automatically extract `Transform3d` camera mounts from Onshape** - Jump to: [How do I export Onshape CAD and camera transforms?](how-to/export-onshape-and-cameras.md)
+* **Test whether an auto path will tip your robot** - Jump to: [How do I validate YAPL trajectories before competition?](how-to/validate-yapl-trajectories-in-ci.md)

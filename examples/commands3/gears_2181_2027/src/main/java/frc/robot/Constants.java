@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Yet Another Software Suite
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
 // Copyright (c) FRC Team 2181 GEARS & YACSim Contributors
 // Exact electrical CAN IDs & setpoints from https://github.com/FRCteam2181/2026-Comp-Code
 

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Yet Another Software Suite
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
 // Copyright (c) FRC Team 2181 GEARS & YACSim Contributors
 // Manifest- & URDF-driven YACSim v2027.4.0 3D CAD Simulator wiring for FRC Team 2181 GEARS
 
