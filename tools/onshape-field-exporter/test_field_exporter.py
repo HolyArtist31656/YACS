@@ -47,7 +47,7 @@ class FieldExporterTest(unittest.TestCase):
             outputs = export_all(spec_path, out_dir, node_size_meters=0.5, robot_radius_meters=0.4)
             self.assertEqual(
                 set(outputs.keys()),
-                {"yaece_andymark", "yaece_welded", "navgrid", "yacsim_field"},
+                {"yaece_andymark", "yaece_welded", "navgrid", "yacsim_field", "yaps_field"},
             )
 
             am = json.loads(outputs["yaece_andymark"].read_text(encoding="utf-8"))
@@ -66,7 +66,7 @@ class FieldExporterTest(unittest.TestCase):
             # Open midfield cell (1.0, 1.0) must be clear
             self.assertFalse(nav["grid"][2][2])
 
-            yf = json.loads(outputs["yacsim_field"].read_text(encoding="utf-8"))
+            yf = json.loads(outputs["yacsim_field", "yaps_field"].read_text(encoding="utf-8"))
             self.assertEqual(len(yf["obstacles"]), 4)
             targets = [o for o in yf["obstacles"] if o["scoringTarget"]]
             self.assertEqual(len(targets), 1)
