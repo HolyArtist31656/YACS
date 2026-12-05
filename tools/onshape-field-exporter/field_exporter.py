@@ -201,6 +201,28 @@ def build_yacsim_field_manifest(season_name: str, boxes: list[FieldBox3d]) -> di
     }
 
 
+
+def build_yaps_field_manifest(season_name: str, boxes: list[FieldBox3d], variant: str = "WELDED") -> dict[str, Any]:
+    L, W = FIELD_DIMENSIONS_METERS[variant]
+    ramps = [
+        {"name": "blue_south_bump", "xCenter": 4.62, "yCenter": 2.38, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
+        {"name": "blue_north_bump", "xCenter": 4.62, "yCenter": 5.69, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
+        {"name": "red_south_bump", "xCenter": round(L - 4.62, 3), "yCenter": 2.38, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
+        {"name": "red_north_bump", "xCenter": round(L - 4.62, 3), "yCenter": 5.69, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
+    ]
+    funnels = [
+        {"name": "blue_hub_funnel", "alliance": "BLUE", "xCenter": 4.62, "yCenter": round(W * 0.5, 3), "rimHeightMeters": 1.83, "throatHeightMeters": 1.25, "topRadiusMeters": 0.54, "throatRadiusMeters": 0.26, "panelStiffnessNmPerRad": 220.0, "panelDampingNmsPerRad": 12.0, "material": "POLYCARBONATE"},
+        {"name": "red_hub_funnel", "alliance": "RED", "xCenter": round(L - 4.62, 3), "yCenter": round(W * 0.5, 3), "rimHeightMeters": 1.83, "throatHeightMeters": 1.25, "topRadiusMeters": 0.54, "throatRadiusMeters": 0.26, "panelStiffnessNmPerRad": 220.0, "panelDampingNmsPerRad": 12.0, "material": "POLYCARBONATE"},
+    ]
+    return {
+        "schemaVersion": "1.0", "seasonName": season_name, "variant": variant,
+        "fieldLengthMeters": L, "fieldWidthMeters": W,
+        "perimeter": {"allianceWallHeightMeters": 2.13, "sideWallHeightMeters": 0.51, "panelStiffnessNPerM": 18000.0, "panelDampingNsPerM": 900.0, "maxFlexMeters": 0.06, "material": "POLYCARBONATE"},
+        "ramps": ramps, "funnels": funnels,
+        "fuelStaging": {"neutralCols": 10, "neutralRows": 12, "spacingMeters": 0.165, "blueDepotCount": 24, "redDepotCount": 24},
+        "obstacles": [{"name": b.name, "minMeters": list(b.min_xyz), "maxMeters": list(b.max_xyz)} for b in boxes if b.category == "OBSTACLE"],
+    }
+
 def export_all(
     spec_path: Path,
     out_dir: Path,
@@ -230,6 +252,9 @@ def export_all(
     p_field = out_dir / "yacsim-field.json"
     p_field.write_text(json.dumps(yacsim_field, indent=2) + "\n", encoding="utf-8")
     outputs["yacsim_field"] = p_field
+    p_yaps = out_dir / "yaps-field.json"
+    p_yaps.write_text(json.dumps(build_yaps_field_manifest(season_name, boxes), indent=2) + "\n", encoding="utf-8")
+    outputs["yaps_field"] = p_yaps
     return outputs
 
 
