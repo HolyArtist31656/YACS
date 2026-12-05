@@ -9,16 +9,83 @@ import org.wpilib.math.geometry.Translation3d;
 
 /**
  * Aggregates {@link CadMassProperties} across chassis and mechanism components using the
- * parallel-axis theorem to extract canonical SI mass, yaw MOI ({@code I_zz}), and center-of-mass
- * properties for seeding YAPL, PathPlanner, and Choreo robot physical specs from CAD.
+ * parallel-axis theorem to extract standard SI mass, yaw MOI ({@code I_zz}), and center-of-mass
+ * properties for seeding YAPL, YAPS (MuJoCo 4.1.0), PathPlanner, and Choreo physical specs.
  */
 public final class CadPhysicalSpecExtractor {
+
+  private static final double TRIANGLE_TOLERANCE_KG_M2 = 1e-9;
 
   /** Immutable aggregate robot mass properties computed from CAD subassemblies. */
   public record ExtractedRobotMassSpec(
       double totalMassKg, double yawMoiKgM2, Translation3d compositeCenterOfMassMeters) {}
 
   private CadPhysicalSpecExtractor() {}
+
+  /**
+   * Validates that principal moments of inertia satisfy physical positivity and the rigid-body
+   * triangle inequalities ({@code I_xx + I_yy >= I_zz}, {@code I_yy + I_zz >= I_xx}, {@code
+   * I_zz + I_xx >= I_yy}) required by MuJoCo 4.1.0 and 3D rigid-body integrators.
+   *
+   * @param ixxKgM2 principal moment about X in kg*m^2
+   * @param iyyKgM2 principal moment about Y in kg*m^2
+   * @param izzKgM2 principal moment about Z in kg*m^2
+   * @throws IllegalArgumentException if any moment is non-finite, non-positive, or violates the
+   *     triangle inequality
+   */
+  public static void validatePrincipalMoments(
+      double ixxKgM2, double iyyKgM2, double izzKgM2) {
+    validateInertiaTensor(ixxKgM2, iyyKgM2, izzKgM2, 0.0, 0.0, 0.0);
+  }
+
+  /**
+   * Validates that a symmetric 3x3 CAD inertia tensor is finite, positive-definite (Sylvester's
+   * criterion), and satisfies all three rigid-body triangle inequalities.
+   *
+   * @param ixxKgM2 I_xx diagonal moment in kg*m^2
+   * @param iyyKgM2 I_yy diagonal moment in kg*m^2
+   * @param izzKgM2 I_zz diagonal moment in kg*m^2
+   * @param ixyKgM2 I_xy off-diagonal product of inertia in kg*m^2
+   * @param ixzKgM2 I_xz off-diagonal product of inertia in kg*m^2
+   * @param iyzKgM2 I_yz off-diagonal product of inertia in kg*m^2
+   * @throws IllegalArgumentException if the inertia tensor is physically unrealizable
+   */
+  public static void validateInertiaTensor(
+      double ixxKgM2,
+      double iyyKgM2,
+      double izzKgM2,
+      double ixyKgM2,
+      double ixzKgM2,
+      double iyzKgM2) {
+    if (!Double.isFinite(ixxKgM2)
+        || !Double.isFinite(iyyKgM2)
+        || !Double.isFinite(izzKgM2)
+        || !Double.isFinite(ixyKgM2)
+        || !Double.isFinite(ixzKgM2)
+        || !Double.isFinite(iyzKgM2)) {
+      throw new IllegalArgumentException("Inertia tensor entries must be finite");
+    }
+    if (ixxKgM2 <= 0.0 || iyyKgM2 <= 0.0 || izzKgM2 <= 0.0) {
+      throw new IllegalArgumentException("Principal inertia moments must be strictly positive");
+    }
+    if (ixxKgM2 + iyyKgM2 + TRIANGLE_TOLERANCE_KG_M2 < izzKgM2
+        || iyyKgM2 + izzKgM2 + TRIANGLE_TOLERANCE_KG_M2 < ixxKgM2
+        || izzKgM2 + ixxKgM2 + TRIANGLE_TOLERANCE_KG_M2 < iyyKgM2) {
+      throw new IllegalArgumentException(
+          String.format(
+              "CAD inertia violates rigid-body triangle inequality: Ixx=%.4f, Iyy=%.4f, Izz=%.4f",
+              ixxKgM2, iyyKgM2, izzKgM2));
+    }
+    double det2 = ixxKgM2 * iyyKgM2 - ixyKgM2 * ixyKgM2;
+    double det3 =
+        ixxKgM2 * (iyyKgM2 * izzKgM2 - iyzKgM2 * iyzKgM2)
+            - ixyKgM2 * (ixyKgM2 * izzKgM2 - iyzKgM2 * ixzKgM2)
+            + ixzKgM2 * (ixyKgM2 * iyzKgM2 - iyyKgM2 * ixzKgM2);
+    if (det2 <= 0.0 || det3 <= 0.0) {
+      throw new IllegalArgumentException(
+          "CAD inertia tensor must be strictly positive-definite (Sylvester criterion failed)");
+    }
+  }
 
   /**
    * Combines a list of component {@link CadMassProperties} about the robot origin using the
@@ -43,6 +110,9 @@ public final class CadPhysicalSpecExtractor {
       double m = c.massKilograms();
       if (!Double.isFinite(m) || m <= 0.0) {
         throw new IllegalArgumentException("Component mass must be finite and > 0");
+      }
+      if (!Double.isFinite(c.izzKgM2()) || c.izzKgM2() <= 0.0) {
+        throw new IllegalArgumentException("Component yaw MOI must be finite and > 0");
       }
       totalMass += m;
       Translation3d com = c.centerOfMassMeters();
