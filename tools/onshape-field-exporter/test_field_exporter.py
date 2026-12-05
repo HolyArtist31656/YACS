@@ -66,7 +66,7 @@ class FieldExporterTest(unittest.TestCase):
             # Open midfield cell (1.0, 1.0) must be clear
             self.assertFalse(nav["grid"][2][2])
 
-            yf = json.loads(outputs["yacsim_field", "yaps_field"].read_text(encoding="utf-8"))
+            yf = json.loads(outputs["yacsim_field"].read_text(encoding="utf-8"))
             self.assertEqual(len(yf["obstacles"]), 4)
             targets = [o for o in yf["obstacles"] if o["scoringTarget"]]
             self.assertEqual(len(targets), 1)
