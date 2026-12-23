@@ -7,6 +7,15 @@ on:
     branches: [ main, master ]
 
 jobs:
+  docs-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Check docs, diagrams and vendordep files
+        run: sh scripts/check-docs-and-vendordep.sh
+
   build-and-test:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" role="img" aria-labelledby="yacs-ball-flight-title yacs-ball-flight-desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="yacs-ball-flight-title">Air makes a long shot fall short</title>
+  <desc id="yacs-ball-flight-desc">Side view of the same shot twice: 12 meters per second at 55 degrees. Without air the ball comes down to a goal height of 1.83 m after 12.8 m. With air drag it comes down after 10.0 m.</desc>
+  <rect x="0" y="0" width="800" height="480" fill="#0b0f17"/>
+  <path d="M40 424 H760" fill="none" stroke="#334155" stroke-width="2"/>
+  <path d="M40 332 H760" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,8"/>
+  <path d="M40.0 399.0 L53.8 379.7 L67.5 361.2 L81.3 343.6 L95.1 326.6 L108.8 310.5 L122.6 295.2 L136.4 280.6 L150.1 266.8 L163.9 253.8 L177.7 241.6 L191.4 230.2 L205.2 219.6 L219.0 209.7 L232.7 200.6 L246.5 192.4 L260.3 184.9 L274.0 178.2 L287.8 172.2 L301.6 167.1 L315.3 162.7 L329.1 159.1 L342.8 156.3 L356.6 154.3 L370.4 153.1 L384.1 152.7 L397.9 153.0 L411.7 154.2 L425.4 156.1 L439.2 158.8 L453.0 162.2 L466.7 166.5 L480.5 171.6 L494.3 177.4 L508.0 184.0 L521.8 191.4 L535.6 199.6 L549.3 208.6 L563.1 218.4 L576.9 228.9 L590.6 240.2 L604.4 252.4 L618.2 265.3 L631.9 278.9 L645.7 293.4 L659.5 308.7 L673.2 324.7 L687.0 341.5 L700.8 359.1 L714.5 377.5 L728.3 396.7 L742.1 416.6 L745.5 420.2" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="8,8"/>
+  <path d="M40.0 399.0 L53.7 379.8 L67.2 361.7 L80.6 344.5 L93.9 328.2 L107.1 312.9 L120.1 298.5 L133.0 285.0 L145.8 272.4 L158.5 260.6 L171.1 249.8 L183.6 239.8 L196.0 230.7 L208.4 222.4 L220.6 215.0 L232.8 208.3 L244.9 202.6 L256.9 197.6 L268.8 193.4 L280.7 190.1 L292.5 187.5 L304.3 185.7 L316.0 184.8 L327.6 184.6 L339.1 185.2 L350.6 186.6 L362.1 188.7 L373.4 191.7 L384.8 195.4 L396.0 199.8 L407.2 205.0 L418.3 211.0 L429.4 217.7 L440.3 225.2 L451.3 233.4 L462.1 242.3 L472.9 251.9 L483.6 262.3 L494.2 273.4 L504.8 285.1 L515.3 297.6 L525.7 310.8 L536.0 324.6 L546.2 339.1 L556.4 354.3 L566.4 370.1 L576.4 386.5 L586.3 403.6 L596.1 420.2 L596.1 420.2" fill="none" stroke="#f59e0b" stroke-width="4"/>
+  <text x="40" y="52" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">Air makes a long shot fall short</text>
+  <text x="40" y="88" font-size="22" font-weight="400" fill="#94a3b8" text-anchor="start">The same shot twice: 12 m/s at 55 degrees</text>
+  <circle cx="680" cy="332" r="8" fill="#94a3b8"/>
+  <circle cx="542" cy="332" r="8" fill="#f59e0b"/>
+  <text x="760" y="220" font-size="24" font-weight="700" fill="#cbd5e1" text-anchor="end">No air: 12.8 m</text>
+  <text x="528" y="372" font-size="24" font-weight="700" fill="#f59e0b" text-anchor="end">With air: 10.0 m</text>
+  <text x="128" y="320" font-size="20" font-weight="400" fill="#94a3b8" text-anchor="start">Goal height 1.83 m</text>
+  <text x="40" y="456" font-size="20" font-weight="400" fill="#94a3b8" text-anchor="start">Distance to the point where the ball falls to goal height</text>
+</svg>

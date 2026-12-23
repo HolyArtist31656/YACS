@@ -1,79 +1,112 @@
-# `yacsim.commands3`
+---
+description: Connect YAMS mechanisms and WPILib commands to the CAD model.
+icon: link
+---
 
-Public API types in `yacsim.commands3` (4 types).
+# yacsim.commands3
 
-## `CadCollisionTriggers` (`class`)
+These classes need WPILib Commands v3 and the YAMS vendordep. To learn how to use them, read [How do I connect YAMS mechanisms to my CAD model?](../../documentation/how-to/bridge-yams-2027-mechanisms.md)
 
-WPILib Commands v3 `Trigger` factories for simulated CAD collisions and FRC extension envelope violations.
+* [`YacSimYamsFactory`](#yacsimyamsfactory): Creates YAMS mechanisms that move the CAD model.
+* [`YamsCommands3Bridge`](#yamscommands3bridge): Connects mechanisms you already have.
+* [`CadCollisionTriggers`](#cadcollisiontriggers): Runs a command when parts collide.
+* [`CadRobotMechanism`](#cadrobotmechanism): Pairs one WPILib `Mechanism` with a simulator.
 
-**Key constructors and methods:**
+## YacSimYamsFactory
 
-- `Trigger onAnyCollision(CadRobotSimulator simulator)`
-- `Trigger onCollisionBetween( CadRobotSimulator simulator, String componentA, String componentB)`
-- `Trigger onExtensionViolation(CadRobotSimulator simulator)`
+Creates a YAMS mechanism and connects it to the CAD joint with the same name. On a real robot it skips the CAD files and only creates the mechanism.
 
-## `CadRobotMechanism` (`class`)
+**Create the factory**
 
-WPILib Commands v3 wrapper around `CadRobotSimulator`, following the YAMS 2027 Commands v3 lifecycle where `Robot.robotPeriodic()` calls `#periodic()` and `Robot.simulationInit()` schedules `#simulationPeriodic()`.
+* **`fromManifest(manifestPath)`**: Reads a `yacsim-robot.json` file.
+* **`fromUrdfOrZip(urdfOrZipPath)`**: Reads a URDF file, a folder or a `.zip`. It uses `CadUrdfOptions.recommended()`.
+* **`fromUrdfOrZip(urdfOrZipPath, options)`**: The same, with your own `CadUrdfOptions`.
+* **`of(cadConfig)`**: Uses a `CadRobotConfig` you already loaded.
+* **`of(cadConfig, isSimulationSupplier)`**: The same, but you decide if this is a simulation. Useful in tests.
+* **`passthrough()`**: Never loads CAD files. It only creates mechanisms.
 
-**Key constructors and methods:**
+**Create mechanisms**
 
-- `CadRobotMechanism(Mechanism mechanism, CadRobotConfig config)`
-- `CadRobotMechanism(Mechanism mechanism, CadRobotSimulator simulator)`
-- `void periodic()`
-- `void simulationPeriodic()`
-- `Mechanism getMechanism()`
-- `CadRobotSimulator getSimulator()`
-- `CadRobotMechanism startSimNotifier()`
-- `CadRobotMechanism startSimNotifier(double periodSeconds)`
-- `void close()`
+* **`createArm(jointName, config, motor)`**: Creates a YAMS `Arm`.
+* **`createElevator(jointName, config, motor)`**: Creates a YAMS `Elevator`.
+* **`createPivot(jointName, config, motor)`**: Creates a YAMS `Pivot`.
+* **`createFlyWheel(jointName, config, motor)`**: Creates a YAMS `FlyWheel`. Use it for shooters, intakes and rollers.
+* **`attachSwerve(drive, steerForkAsset, wheelAsset, wheelRadiusMeters, moduleLocations)`**: Adds turning swerve modules to the model. It returns `drive`.
+* **`registerComponent(jointOrLinkName, mechanism, localPoseSupplier, simIterateHook, telemetryHook)`**: Adds your own kind of mechanism.
 
-## `YacSimYamsFactory` (`class`)
+**Run it**
 
-Seamless pass-through factory bridging YAMS 2027 mechanism configs directly to YACSim 3D CAD simulation while remaining zero-overhead and optional on real robots. On a real robot (`RobotBase#isReal()`), `#fromUrdfOrZip(Path)` and `#fromManifest(Path)` skip...
+* **`startSimulator()`**: Starts the simulator after you created every mechanism. It returns an empty `Optional` on a real robot.
+* **`startSimulator(enableNetworkTables)`**: The same, with NetworkTables on or off.
+* **`simIterate()`**: Steps every mechanism, then the simulator. Call it from `simulationPeriodic()`.
+* **`updateTelemetry()`**: Publishes every mechanism and the CAD model.
+* **`printDiagnosticReport()`**: Prints which mechanisms found a CAD joint.
+* **`withPublishOnRealRobot(enabled)`**: Also moves and publishes the CAD model on a real robot. Off by default. It works only if you created the factory with `of`.
+* **`close()`**: Stops the simulator.
 
-**Key constructors and methods:**
+**Getters:** `isSimulationActive()`, `getCadConfig()`, `getManifest()`, `getSimulator()`, `getBoundMechanisms()`, `getUnmatchedMechanisms()`.
 
-- `YacSimYamsFactory passthrough()`
-- `YacSimYamsFactory of(CadRobotConfig cadConfig)`
-- `YacSimYamsFactory of( CadRobotConfig cadConfig, BooleanSupplier isSimulationSupplier)`
-- `YacSimYamsFactory fromUrdfOrZip(Path urdfOrZipPath)`
-- `YacSimYamsFactory fromUrdfOrZip(Path urdfOrZipPath, CadUrdfOptions options)`
-- `YacSimYamsFactory fromManifest(Path manifestPath)`
-- `YacSimYamsFactory withPublishOnRealRobot(boolean enabled)`
-- `boolean isSimulationActive()`
-- `Arm createArm(String jointName, ArmConfig config, SmartMotorController motor)`
-- `Elevator createElevator( String jointName, ElevatorConfig config, SmartMotorController motor)`
-- `Pivot createPivot(String jointName, PivotConfig config, SmartMotorController motor)`
-- `FlyWheel createFlyWheel( String jointName, FlyWheelConfig config, SmartMotorController motor)`
-- `SwerveDrive attachSwerve( SwerveDrive drive, CadAssetConfig steerForkAsset, CadAssetConfig wheelAsset, double wheelRa...`
-- `T registerComponent( String jointOrLinkName, T mechanism, Supplier<Pose3d> localPoseSupplier, Runnable simIterateHook...`
-- `Optional<CadRobotSimulator> startSimulator()`
-- `Optional<CadRobotSimulator> startSimulator(boolean enableNetworkTables)`
-- `void simIterate()`
-- `void updateTelemetry()`
+## YamsCommands3Bridge
 
-## `YamsCommands3Bridge` (`class`)
+Static methods that turn a YAMS mechanism into a pose for the CAD model. A **pose supplier** is a function that returns the part's current position and rotation.
 
-Direct WPILib Commands v3 adapters connecting YAMS 2027 mechanisms (`Arm`, `Elevator`, and `Pivot`) to YACSim `Pose3d` suppliers without hand-written pose math.
+**Bind to a loaded CAD file**
 
-**Key constructors and methods:**
+Use these when the CAD file already knows where each joint is.
 
-- `Supplier<Pose3d> fromYamsArm( Arm arm, Translation3d pivotMeters, MotionAxis rotationAxis)`
-- `Supplier<Pose3d> fromYamsArm( Arm arm, Translation3d pivotMeters, MotionAxis rotationAxis, boolean inverted)`
-- `Supplier<Pose3d> fromYamsArm( Arm arm, Translation3d pivotMeters, MotionAxis rotationAxis, boolean inverted, Transfor...`
-- `Supplier<Pose3d> fromYamsElevator( Elevator elevator, Translation3d baseMeters, MotionAxis translationAxis)`
-- `Supplier<Pose3d> fromYamsElevator( Elevator elevator, Translation3d baseMeters, MotionAxis translationAxis, boolean i...`
-- `Supplier<Pose3d> fromYamsElevator( Elevator elevator, Translation3d baseMeters, MotionAxis translationAxis, boolean i...`
-- `Supplier<Pose3d> fromYamsPivot( Pivot pivot, Translation3d pivotMeters, MotionAxis rotationAxis)`
-- `Supplier<Pose3d> fromYamsPivot( Pivot pivot, Translation3d pivotMeters, MotionAxis rotationAxis, boolean inverted)`
-- `Supplier<Pose3d> fromYamsPivot( Pivot pivot, Translation3d pivotMeters, MotionAxis rotationAxis, boolean inverted, Tr...`
-- `List<Supplier<Pose3d>> fromCascadingElevator( Elevator elevator, int stageCount, Translation3d baseMeters, MotionAxis...`
-- `Supplier<Pose3d> fromFourBar( Arm arm, Translation3d pivotMeters, double armLengthMeters, MotionAxis rotationAxis)`
-- `Supplier<Pose3d> fromFourBar( Arm arm, Translation3d pivotMeters, double armLengthMeters, MotionAxis rotationAxis, bo...`
-- `CadDrivetrainConfig fromYamsSwerve( SwerveDrive drive, CadAssetConfig chassisAsset, CadAssetConfig steerForkAsset, Ca...`
-- `Supplier<Pose3d> fromYamsFlyWheel(FlyWheel flywheel, Transform3d cadMountOffset)`
-- `Supplier<Pose3d> fromYamsMechanism(Arm arm)`
-- `Supplier<Pose3d> fromYamsMechanism(Arm arm, Transform3d cadMountOffset)`
-- `Supplier<Pose3d> fromYamsMechanism(Elevator elevator)`
-- `Supplier<Pose3d> fromYamsMechanism(Elevator elevator, Transform3d cadMountOffset)`
+* **`bindFromManifest(config, jointName, arm)`**: Connects an `Arm` to a joint. Overloads take an `Elevator`, a `Pivot` or a roller's `SmartMotorController`.
+* **`bindFromManifest(config, jointName, rollerMotor, parentPoseSupplier)`**: Connects a roller that rides on a moving part.
+* **`autoBind(config, mechanisms)`**: Connects a whole map of names and mechanisms. It returns a `BindingReport`.
+* **`poseSupplierFromManifest(manifest, jointName, arm)`**: Returns only the pose supplier. Overloads take a `Pivot` or an `Elevator`.
+* **`chainFromManifest(config, jointName, localJointPoseSupplier)`**: Adds the motion of every parent joint to a pose supplier.
+
+**Use the position stored in YAMS**
+
+Use these when your YAMS config already has the mechanism's position. Each one has an overload with a `cadMountOffset`, which shifts the CAD part.
+
+* **`fromYamsMechanism(arm)`**: Works with an `Arm`, `Elevator`, `Pivot`, `FlyWheel`, `DifferentialMechanism` or `DoubleJointedArm`. For a `DoubleJointedArm` it returns the lower part.
+* **`fromYamsDoubleJointedArmUpper(arm)`**: The upper part of a `DoubleJointedArm`.
+* **`fromYamsFlyWheel(flywheel, cadMountOffset)`**: A `FlyWheel` with a shift.
+* **`fromYamsCascadeElevator(elevator, stageCount)`**: One pose supplier per stage. In a cascade elevator all stages move together.
+* **`fromYamsContinuousElevator(elevator, stageCount, carriageFirst)`**: One pose supplier per stage. In a continuous elevator the stages move one after another.
+
+**Give the position yourself**
+
+The arm, elevator and pivot methods have overloads with `inverted` and `zeroOffset`.
+
+* **`fromYamsArm(arm, pivotMeters, rotationAxis)`**: Turns around a point.
+* **`fromYamsPivot(pivot, pivotMeters, rotationAxis)`**: The same for a `Pivot`, such as a turret.
+* **`fromYamsElevator(elevator, baseMeters, translationAxis)`**: Slides along an axis.
+* **`fromCascadingElevator(elevator, stageCount, baseMeters, translationAxis)`**: One pose supplier per elevator stage.
+* **`fromFourBar(arm, pivotMeters, armLengthMeters, rotationAxis)`**: A four-bar arm. Its end stays level.
+* **`fromYamsRollerMotor(rollerMotor, axleOriginMeters, spinAxis)`**: A spinning roller or wheel.
+* **`fromMountedYamsRoller(parentPoseSupplier, rollerMotor, localAxleOffsetMeters, spinAxis, inverted)`**: A roller on a moving part.
+
+**Swerve**
+
+* **`fromYamsSwerve(drive, chassisAsset, steerForkAsset, wheelAsset, wheelRadiusMeters, moduleLocations)`**: Creates a `CadDrivetrainConfig` from a YAMS `SwerveDrive`.
+* **`attachSwerveModules(config, drive, steerForkAsset, wheelAsset, wheelRadiusMeters, moduleLocations)`**: Adds moving modules to a loaded robot.
+* **`attachSwerveModulesWithTruth(config, drive, steerForkAsset, wheelAsset, wheelRadiusMeters, moduleLocations)`**: The same. It also publishes the simulation's exact pose as `SimTruthPose3d`.
+* **`attachSwerveModules(config, steerForkAsset, wheelAsset, wheelRadiusMeters, moduleLocations, fieldPoseSupplier, gyroRotationSupplier, modulePositionsSupplier)`**: For a swerve drive that is not from YAMS.
+
+## CadCollisionTriggers
+
+Creates WPILib `Trigger` objects from a `CadRobotSimulator`.
+
+* **`onAnyCollision(simulator)`**: Active during any collision, or when the robot is too big.
+* **`onCollisionBetween(simulator, componentA, componentB)`**: Active while these two parts collide.
+* **`onExtensionViolation(simulator)`**: Active while a part is outside the allowed robot size.
+
+## CadRobotMechanism
+
+Keeps a WPILib `Mechanism` and its `CadRobotSimulator` together.
+
+* **`new CadRobotMechanism(mechanism, config)`**: Creates the simulator from a `CadRobotConfig`.
+* **`new CadRobotMechanism(mechanism, simulator)`**: Uses a simulator you already have.
+* **`periodic()`**: Publishes the latest poses. Call it from `robotPeriodic()`.
+* **`simulationPeriodic()`**: Reads the poses and checks for collisions.
+* **`startSimNotifier()`**: Runs `simulationPeriodic()` for you every 20 ms in simulation.
+* **`startSimNotifier(periodSeconds)`**: The same with your own period.
+* **`close()`**: Stops the background task and the publishers.
+
+**Getters:** `getMechanism()`, `getSimulator()`.

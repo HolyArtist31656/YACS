@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" role="img" aria-labelledby="yacs-cad-to-sim-title yacs-cad-to-sim-desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="yacs-cad-to-sim-title">From CAD to a moving 3D robot</title>
+  <desc id="yacs-cad-to-sim-desc">Your CAD export and the positions from your robot code go into YACS. YACS sends the moving robot to AdvantageScope and the physics results to your JUnit tests.</desc>
+  <defs>
+    <marker id="yacs-cad-to-sim-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect x="0" y="0" width="800" height="480" fill="#0b0f17"/>
+  <path d="M152 184 V208" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#yacs-cad-to-sim-arrow)"/>
+  <path d="M400 184 V208" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#yacs-cad-to-sim-arrow)"/>
+  <path d="M648 184 V208" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#yacs-cad-to-sim-arrow)"/>
+  <path d="M212 312 V336" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#yacs-cad-to-sim-arrow)"/>
+  <path d="M588 312 V336" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#yacs-cad-to-sim-arrow)"/>
+  <text x="40" y="52" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">From CAD to a moving 3D robot</text>
+  <rect x="40" y="80" width="224" height="104" rx="6" fill="#0b0f17"/>
+  <rect x="40" y="80" width="224" height="104" rx="6" fill="#111827" stroke="#334155" stroke-width="1"/>
+  <text x="152" y="124" font-size="26" font-weight="700" fill="#f1f5f9" text-anchor="middle">Onshape</text>
+  <text x="152" y="160" font-size="20" font-weight="400" fill="#cbd5e1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">yacsim-robot.json</text>
+  <rect x="288" y="80" width="224" height="104" rx="6" fill="#0b0f17"/>
+  <rect x="288" y="80" width="224" height="104" rx="6" fill="#111827" stroke="#334155" stroke-width="1"/>
+  <text x="400" y="124" font-size="26" font-weight="700" fill="#f1f5f9" text-anchor="middle">URDF export</text>
+  <text x="400" y="160" font-size="20" font-weight="400" fill="#cbd5e1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">robot-urdf.zip</text>
+  <rect x="536" y="80" width="224" height="104" rx="6" fill="#0b0f17"/>
+  <rect x="536" y="80" width="224" height="104" rx="6" fill="#111827" stroke="#334155" stroke-width="1"/>
+  <text x="648" y="124" font-size="26" font-weight="700" fill="#f1f5f9" text-anchor="middle">Robot code</text>
+  <text x="648" y="160" font-size="20" font-weight="400" fill="#cbd5e1" text-anchor="middle">joint positions</text>
+  <rect x="40" y="208" width="720" height="104" rx="6" fill="#0b0f17"/>
+  <rect x="40" y="208" width="720" height="104" rx="6" fill="#f59e0b" fill-opacity="0.12" stroke="#f59e0b" stroke-width="2"/>
+  <text x="400" y="252" font-size="28" font-weight="700" fill="#f59e0b" text-anchor="middle">YACS</text>
+  <text x="400" y="288" font-size="22" font-weight="400" fill="#cbd5e1" text-anchor="middle">Puts the parts together and checks for collisions</text>
+  <rect x="40" y="336" width="344" height="104" rx="6" fill="#0b0f17"/>
+  <rect x="40" y="336" width="344" height="104" rx="6" fill="#111827" stroke="#334155" stroke-width="1"/>
+  <text x="212" y="380" font-size="26" font-weight="700" fill="#f1f5f9" text-anchor="middle">AdvantageScope</text>
+  <text x="212" y="416" font-size="20" font-weight="400" fill="#cbd5e1" text-anchor="middle">see the robot move in 3D</text>
+  <rect x="416" y="336" width="344" height="104" rx="6" fill="#0b0f17"/>
+  <rect x="416" y="336" width="344" height="104" rx="6" fill="#111827" stroke="#334155" stroke-width="1"/>
+  <text x="588" y="380" font-size="26" font-weight="700" fill="#f1f5f9" text-anchor="middle">JUnit tests</text>
+  <text x="588" y="416" font-size="20" font-weight="400" fill="#cbd5e1" text-anchor="middle">tipping, grip, ball flight</text>
+</svg>

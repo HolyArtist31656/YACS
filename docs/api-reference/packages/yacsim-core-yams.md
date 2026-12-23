@@ -1,37 +1,55 @@
-# `yacsim.core.yams`
+---
+description: Turn an angle, a distance or a speed into a moving CAD part.
+icon: arrows-rotate
+---
 
-Public API types in `yacsim.core.yams` (2 types).
+# yacsim.core.yams
 
-## `MotionAxis` (`enum`)
+These classes work with any mechanism code, not only YAMS. For YAMS mechanisms, [`YamsCommands3Bridge`](yacsim-commands3.md#yamscommands3bridge) needs less code.
 
-Principal robot-frame axis along which a mechanism rotates or translates in WPILib NWU coordinates (X forward / roll, Y left / pitch, Z up / yaw).
+## YamsMechanismBridge
 
-**Key constructors and methods:**
+Each method returns a **pose supplier**. That is a function that gives the current position and rotation of a part.
 
-- `Rotation3d toRotation3d(double radians)`
-- `Translation3d toTranslation3d(double meters)`
+**Arms and elevators**
 
-## `YamsMechanismBridge` (`class`)
+The angle and distance methods have overloads with `inverted` and `zeroOffset`.
 
-Pose-supplier composition helpers for bridging YAMS mechanism kinematics (angles, linear distances, and parent-child chains) to YACSim articulated CAD components without depending on a specific WPILib command framework.
+* **`fromAngleSupplier(angleSupplier, pivotMeters, rotationAxis)`**: A part that turns around a point.
+* **`fromDistanceSupplier(distanceSupplier, baseMeters, translationAxis)`**: A part that slides.
+* **`fromCascadingElevator(totalHeightSupplier, stageCount, baseMeters, translationAxis)`**: One pose supplier per elevator stage.
+* **`fromFourBar(armAngleSupplier, pivotMeters, armLengthMeters, rotationAxis)`**: A four-bar arm. Its end stays level.
 
-**Key constructors and methods:**
+**Wheels and rollers**
 
-- `Supplier<Pose3d> fromPoseSupplier( Supplier<Pose3d> yamsPoseSupplier, Transform3d cadMountOffset)`
-- `Supplier<Pose3d> chainParentChild( Supplier<Pose3d> parentPoseSupplier, Supplier<Pose3d> childLocalPoseSupplier)`
-- `Supplier<Pose3d> fromAngleSupplier( Supplier<Angle> angleSupplier, Translation3d pivotMeters, MotionAxis rotationAxis)`
-- `Supplier<Pose3d> fromAngleSupplier( Supplier<Angle> angleSupplier, Translation3d pivotMeters, MotionAxis rotationAxis...`
-- `Supplier<Pose3d> fromAngleSupplier( Supplier<Angle> angleSupplier, Translation3d pivotMeters, MotionAxis rotationAxis...`
-- `Supplier<Pose3d> fromDistanceSupplier( Supplier<Distance> distanceSupplier, Translation3d baseMeters, MotionAxis tran...`
-- `Supplier<Pose3d> fromDistanceSupplier( Supplier<Distance> distanceSupplier, Translation3d baseMeters, MotionAxis tran...`
-- `Supplier<Pose3d> fromDistanceSupplier( Supplier<Distance> distanceSupplier, Translation3d baseMeters, MotionAxis tran...`
-- `Mass estimateMass(MeshMetadata metadata)`
-- `double estimateArmMoiKgM2( MeshMetadata metadata, Translation3d pivotMeters, MotionAxis rotationAxis)`
-- `MomentOfInertia estimateArmMoi( MeshMetadata metadata, Translation3d pivotMeters, MotionAxis rotationAxis)`
-- `List<Supplier<Pose3d>> fromCascadingElevator( Supplier<Distance> totalHeightSupplier, int stageCount, Translation3d b...`
-- `Supplier<Pose3d> fromFourBar( Supplier<Angle> armAngleSupplier, Translation3d pivotMeters, double armLengthMeters, Mo...`
-- `Supplier<Pose3d> fromFourBar( Supplier<Angle> armAngleSupplier, Translation3d pivotMeters, double armLengthMeters, Mo...`
-- `Supplier<Pose3d> fromSpinningWheel( Supplier<Angle> wheelAngleSupplier, Translation3d axleOriginMeters, MotionAxis sp...`
-- `Supplier<Pose3d> fromSpinningWheel( Supplier<Angle> wheelAngleSupplier, Translation3d axleOriginMeters, MotionAxis sp...`
-- `Supplier<Pose3d> fromAngularVelocity( Supplier<AngularVelocity> velocitySupplier, Translation3d axleOriginMeters, Mot...`
-- `Supplier<Pose3d> fromAngularVelocity( Supplier<AngularVelocity> velocitySupplier, Translation3d axleOriginMeters, Mot...`
+These have an overload with `inverted`.
+
+* **`fromSpinningWheel(wheelAngleSupplier, axleOriginMeters, spinAxis)`**: Uses the angle of the wheel.
+* **`fromAngularVelocity(velocitySupplier, axleOriginMeters, spinAxis)`**: Uses the speed of the wheel.
+* **`fromMountedRoller(parentPoseSupplier, rollerAngleSupplier, localAxleOffsetMeters, spinAxis)`**: A roller on a moving part.
+
+**Combine poses**
+
+* **`chainParentChild(parentPoseSupplier, childLocalPoseSupplier)`**: A part that rides on another part.
+* **`fromPoseSupplier(yamsPoseSupplier, cadMountOffset)`**: Shifts a pose.
+* **`fromPoseListSupplier(posesSupplier, stageIndex, cadMountOffset)`**: Takes one pose out of a list.
+* **`fromPoseListSuppliers(posesSupplier, stageCount)`**: One pose supplier per item in the list. An overload takes `cadMountOffset`.
+
+**Mass from CAD**
+
+* **`estimateMass(metadata)`**: Mass of a part.
+* **`estimateArmMoi(metadata, pivotMeters, rotationAxis)`**: How hard an arm is to turn, as a WPILib `MomentOfInertia`.
+* **`estimateArmMoiKgM2(metadata, pivotMeters, rotationAxis)`**: The same as a number.
+
+## MotionAxis
+
+The direction in which a part moves, or the line it turns around.
+
+* **`X`**: Forward.
+* **`Y`**: Left. Most arms turn around this axis.
+* **`Z`**: Up. Elevators slide along it and turrets turn around it.
+
+**Methods**
+
+* **`toRotation3d(radians)`**: A turn around the axis.
+* **`toTranslation3d(meters)`**: A move along the axis.

@@ -64,7 +64,7 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>YACSim — Yet Another CAD Simulator</title>
+            <title>YACSim: Yet Another CAD Simulator</title>
             <style>
               body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1f2937; }
               h1 { margin-bottom: 0.25rem; }
@@ -77,7 +77,7 @@ jobs:
             </style>
           </head>
           <body>
-            <h1>YACSim — Yet Another CAD Simulator</h1>
+            <h1>YACSim: Yet Another CAD Simulator</h1>
             <p class="subtitle">Lightweight WPILib 2027 (Java 25, Commands v3) 3D CAD simulation vendordep for YAMS and AdvantageScope.</p>
 
             <div class="card">

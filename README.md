@@ -1,66 +1,107 @@
-# YACS - Yet Another CAD Simulator
+<h1 align="center">YACS</h1>
 
-[![CI](https://github.com/HolyArtist31656/YACS/actions/workflows/ci.yml/badge.svg)](https://github.com/HolyArtist31656/YACS/actions/workflows/ci.yml)
-[![WPILib](https://img.shields.io/badge/WPILib-2027.0.0--alpha--8-blue)](https://github.com/wpilibsuite/allwpilib/releases)
-[![Java](https://img.shields.io/badge/Java-25-orange)](https://openjdk.org/)
-[![License: LGPL-3.0](https://img.shields.io/badge/License-LGPL--3.0-green.svg)](LICENSE.txt)
-
-Turn your Onshape CAD assembly or URDF into a physics-validated **3D FRC 2027 digital twin** - with automated camera transform extraction, 4-corner dynamic CG weight transfer, Pacejka tire slip, field bump terrain, RK4 aerodynamic ballistics, and CI trajectory validation.
+<p align="center"><b>Yet Another CAD Simulator</b><br>
+See your CAD model move with your robot code, before the robot is built.</p>
 
 <p align="center">
-  <img src="docs/documentation/.gitbook/assets/yacs-pipeline-architecture.png" alt="YACSim CAD-to-Physics Simulation Pipeline" width="900">
+  <a href="https://github.com/HolyArtist31656/YACS/actions/workflows/ci.yml"><img src="https://github.com/HolyArtist31656/YACS/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-LGPL--3.0--or--later-blue" alt="License: LGPL-3.0-or-later"></a>
 </p>
 
-## Documentation
+<p align="center">
+  <a href="docs/documentation/README.md"><b>Documentation</b></a> |
+  <a href="examples/README.md"><b>Examples</b></a> |
+  <a href="docs/api-reference/README.md">API reference</a> |
+  <a href="docs/changelog/README.md">Changelog</a>
+</p>
 
-* **Guides & Tutorials:** [YACS Documentation (`docs/documentation/`)](docs/documentation/README.md)
-* **Why YACS?:** [Why YACS?](docs/documentation/why-yacs.md)
-* **4-Step Tutorial:** [Your First CAD-to-Sim Robot](docs/documentation/tutorials/first-cad-sim/README.md)
-* **How-To Guides:** [Onshape & Camera Extraction](docs/documentation/how-to/export-onshape-and-cameras.md) · [Bumps & Tire Slip](docs/documentation/how-to/simulate-bumps-and-tire-slip.md) · [Validate YAPL Paths in CI](docs/documentation/how-to/validate-yapl-trajectories-in-ci.md) · [3D RK4 Ballistics](docs/documentation/how-to/simulate-3d-ballistics-and-tune-drag.md)
-* **API Reference:** [API Overview](docs/api-reference/README.md)
-* **Changelog:** [Release Notes](docs/changelog/README.md)
+---
 
-## Key Features
+YACS is an open-source library for FRC teams that program in Java with WPILib 2027. It loads your robot from Onshape or a URDF file (a robot description that many CAD programs can export). It moves the model with your own code and shows it in AdvantageScope.
 
-* **Automated CAD & Camera Extraction:** `yacsim_onshape_exporter.py` and `CadManifestLoader` load link masses, moments of inertia, joints, and `cam_*` / `limelight*` / `photon*` camera `Transform3d` mounts directly from Onshape or URDF.
-* **4-Corner Weight Transfer & 3-Wheel Lift:** `DynamicWeightTransferModel` computes exact corner normal loads and `tipRiskRatio` across changing elevator/arm CG heights.
-* **Pacejka Tire Slip & Field Terrain:** `TireSlipCurveModel` models peak-to-kinetic grip drop-off; `TerrainBumpHeightmap` projects 2D poses onto cable protectors and ramps.
-* **CI Autonomous Path Validation:** `PathTrajectoryValidator` checks YAPL/Choreo trajectories in JUnit 5 and fails CI before a tipping or skidding auto reaches competition carpet.
-* **Calibrated 3D RK4 Ballistics:** Models quadratic air drag, Magnus backspin lift, buoyancy (3.3%), and added mass (1.7%) with a 2-observable calibration fitter.
-* **YAMS 2027 Pose SPI Parity:** Connects cleanly to YAMS public pose getters (`getCascadePose3d`, `getContinuousPose3d`, `getUpperPose3d`, `DifferentialMechanism.getPose3d`).
+<p align="center">
+  <img src="docs/.gitbook/assets/yacs-cad-to-sim.svg" width="800" alt="Onshape, a URDF export and your robot code feed into YACS. YACS puts the parts together and checks for collisions. It sends the robot to AdvantageScope and to JUnit tests.">
+</p>
 
-## Installation (WPILib 2027 Vendordep)
+## Why YACS?
 
-Copy `vendordeps/yacsim_commands3.json` into your robot project's `vendordeps/` directory (or publish locally from `vendordep/` with `./gradlew publishToMavenLocal`). See [Install YACS](docs/documentation/tutorials/install-yacs.md) for full details.
+- **Your real robot.** The simulation shows your own CAD model. The arm moves when your code moves it.
+- **Collisions.** YACS tells you when an arm hits the chassis or the robot gets too big.
+- **Tipping and grip.** Check an autonomous path in a unit test before you drive it.
+- **Shots.** Fly a game piece with air drag and spin, and see where it lands.
+- **Sensors that make mistakes.** Test your code with drift, noise and lost tracking.
 
-## Quick Example
+To simulate cameras and AprilTags, use YALL. To let robots push each other and push balls, use [YAPS](https://github.com/HolyArtist31656/YAPS).
+
+## Get started
+
+1. **Create a WPILib 2027 project** in Java. Use the **Timed Robot** template and check **Enable Desktop Support**.
+2. **Install Commands v3.** In VS Code, click the WPILib logo in the left bar and install the WPILib library for Commands v3.
+3. **Install YAMS, then YACS.** Run **WPILib: Manage Vendor Libraries**, choose **Install new libraries (online)**, and paste one address at a time:
+
+   ```text
+   https://cdn.yassrobotics.com/yams_commands3.json
+   https://holyartist31656.github.io/YACS/vendordeps/yacsim_commands3.json
+   ```
+
+4. **Correct the YAMS ID.** YACS `2027.6.6-alpha8` and older versions ask for a wrong ID. Open `vendordeps/yacsim_commands3.json` and replace the first ID with the second one:
+
+   ```text
+   a1051e86-a979-4880-a28b-a0d5362d1d97
+   9eadd383-6bdc-4107-957a-b50cd3146f17
+   ```
+
+5. **Follow the first tutorial.** [Your first CAD simulation](docs/documentation/tutorials/first-cad-sim/README.md) shows a robot with a moving elevator in AdvantageScope.
+
+> **Alpha version:** WPILib 2027 and YACS are both alpha versions, and names can still change. Try an update at home, not at an event.
+
+## What it looks like
+
+This robot loads its CAD model and moves the elevator part with the elevator code:
 
 ```java
-DynamicWeightTransferModel weight = new DynamicWeightTransferModel(0.60, 0.60);
-TireSlipCurveModel tires = new TireSlipCurveModel(TreadPreset.COLSON_GRIP.config());
-TerrainBumpHeightmap terrain = new TerrainBumpHeightmap();
-terrain.addCableProtector("CenterCable", 2.0, 0.0, 2.4, 8.21, 0.032);
+public class Robot extends TimedRobot {
+  private final Elevator elevator = new Elevator(); // your own mechanism class
+  private CadRobotSimulator cad;
 
-PathTrajectoryValidator validator = new PathTrajectoryValidator(weight, tires, terrain);
-ValidationReport report = validator.validate(
-    sampledAutoWaypoints,
-    56.0,
-    new Translation3d(0.0, 0.0, 0.42),
-    new ValidationLimits(0.75, 0.92, 12.0)
-);
-assertTrue(report.feasible(), report.summary());
+  @Override
+  public void simulationInit() {
+    Path file = Filesystem.getDeployDirectory().toPath().resolve("yacsim/yacsim-robot.json");
+    try {
+      cad =
+          new CadRobotSimulator(
+              CadRobotConfig.fromManifest(file)
+                  .withAutoInstallToAdvantageScope()
+                  .withComponentPoseSupplier(
+                      "Elevator", // the name of the part in CAD
+                      YamsMechanismBridge.fromDistanceSupplier(
+                          elevator::getHeight, new Translation3d(0.0, 0.0, 0.18), MotionAxis.Z)));
+    } catch (IOException e) {
+      throw new UncheckedIOException("Could not load the CAD model", e);
+    }
+  }
+
+  @Override
+  public void simulationPeriodic() {
+    cad.simIterate(); // read the poses and check for collisions
+    cad.updateTelemetry(); // send them to AdvantageScope
+  }
+}
 ```
 
-## Visual Guides
+The complete file, with imports and the `Elevator` class, is in [Watch it in AdvantageScope](docs/documentation/tutorials/first-cad-sim/step-2-watch-it-in-advantagescope.md).
 
-<p align="center">
-  <img src="docs/documentation/.gitbook/assets/yacs-weight-transfer-and-tip-risk.png" alt="4-Corner Weight Transfer and Tip Risk" width="850">
-</p>
+## If it did not work
 
-## License
-
-YACS is licensed under the **GNU Lesser General Public License v3.0 (LGPL-3.0-or-later)**. See [LICENSE.txt](LICENSE.txt) for details.
+- **`Conflicting Vendor Dependency`**: The message ends with the library that is missing. If it names YAMS, do step 4 again.
+- **`No component named ...`**: The name in your code differs from the name in CAD. The message lists the names that exist.
+- **The robot does not move**: Commands run only while the robot is enabled. Click **Teleoperated** in the simulation window.
+- **Something else**: Look in [Troubleshooting](docs/documentation/tutorials/troubleshooting.md), or [open an issue](https://github.com/HolyArtist31656/YACS/issues).
 
 ## Contributing
 
-Contributions, bug reports, and feature requests are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build and test YACS.
+
+## License
+
+YACS is licensed under the GNU Lesser General Public License, version 3.0 or later. The full text is in [LICENSE.txt](LICENSE.txt).

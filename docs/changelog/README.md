@@ -1,24 +1,89 @@
+---
+description: What changed in each YACS version.
+icon: clock-rotate-left
+---
+
 # Changelog
 
-## v2027.6.6-alpha8 (2026-11-29)
-- Added SimulatedRobotFaultModel, CadPhysicalSpecExtractor (Wave 1), and MatchDegradationSimModel (Wave 2) for online RLS and disabled-robot simulation testing.
-- Resolved Nov 29 8-repo line audit defects (A29-02) and added fault and match degradation GitBook how-to documentation.
+The newest version is at the top. The **Not released yet** part is in the code on GitHub, but not in the vendordep.
 
-## v2027.6.6-alpha7 (2026-11-28)
-- Added `YacsimWpilogReplayGateTest` verifying binary `.wpilog` replay via pure-Java WPILib `DataLogReader` with strict timestamp monotonicity and `0.0 m` golden `RobustShotSelector` parity.
-- Added root `AGENTS.md` + `CLAUDE.md`, full 11-package GitBook API reference (`docs/api-reference/packages/`), and three new how-to guides (noisy sensors, ballistics calibration/replay, and YAMS 2027 mechanism bridging).
+## Not released yet
 
-## v2027.6.6-alpha6 (2026-11-28)
-- Added `YacsimDeterminismAndReplayTest` verifying bit-exact `0.0 m` delta repeatability for `RobustShotSelector` and 500-trial monotonic/clamped bounds for `ConstantRpmKickerTrimModel`.
+**Fixed**
 
-## v2027.6.6-alpha5 (2026-11-28)
-- Added `RobustShotSelector` for perturbation-sensitivity shot ranking across range, speed, and wind errors.
-- Added `ConstantRpmKickerTrimModel` for fixed-RPM flywheel shooting with clamped hood pitch and kicker velocity trim.
-- Added `YacsEliteBallisticsFeaturesTest` and GitBook how-to documentation.
+* **YAMS ID**: The vendordep asked for a YAMS ID that does not exist, so a new project did not build. Versions up to `2027.6.6-alpha8` need [a small correction by hand](../documentation/tutorials/install-yacs.md#correct-the-yams-id).
+* **Score count**: `ProjectilePhysicsSim.getScoredCount()` forgot scored pieces once more than the allowed number had been launched.
 
-## v2027.6.6-alpha4 (2026-11-28)
-- Fixed NWU pitch/roll slope-gravity signs in `DynamicWeightTransferModel`, mid-stage RK4 spin decay + zero-alloc scratch buffers in `ProjectilePhysicsSim`, holdout `Double.NaN` validation RMSE in `BallisticCalibrationFitter`, and trapezoidal displacement in `FrictionCircleSlipModel`.
-- Added `MathPhysicsAuditHardeningTest`.
+**Added**
 
-## v2027.6.6-alpha1 (2026-11-27)
-- Added `DynamicWeightTransferModel`, `TireSlipCurveModel`, `TerrainBumpHeightmap`, `PathTrajectoryValidator`, `CadCameraExtractionTest`, and `Yams2027SpiBridgeTest` on WPILib `2027.0.0-alpha-8` and Java 25.
+* **Balls on the floor**: `GamePieceArenaPhysicsSim` rolls and bounces many balls. Its settings are `ArenaGamePiecePhysicsConfig`, `RobotBoundaryConfig` and `IntakeFootprintConfig`.
+* **Landing areas**: `CorridorShuttlePlanner` throws a ball into the closest area.
+* **AdvantageScope helpers**: `AdvantageScopeComponentBridge` and `AdvantageScopeTrajectoryBridge`.
+* **Mass checks**: `CadPhysicalSpecExtractor` can reject inertia values that no real object has.
+* **YAPS field**: The field exporter also writes `yaps-field.json`.
+
+**Documentation**
+
+* Every page is rewritten in plain language, and every example is checked against the code.
+* Wrong claims are corrected. Examples are the size of the small air effects, a tire preset that never existed, and the install steps.
+* A check in CI finds broken links, missing pages and text that is not plain ASCII.
+
+## 2027.6.6-alpha8
+
+2026-11-29
+
+* **Added**: `SimulatedRobotFaultModel` for a robot that loses power. `MatchDegradationSimModel` for a robot that gets slower. `CadPhysicalSpecExtractor` to add up the mass of all parts.
+* **Fixed**: The best grip in `TireSlipCurveModel`, the spin decay in small steps of `ProjectilePhysicsSim`, and the sensitivity in `RobustShotSelector`.
+* **Fixed**: `QuestNavSim` now handles values that are not real numbers.
+
+## 2027.6.6-alpha7
+
+2026-11-28
+
+* **Added**: A test that reads a `.wpilog` file and expects exactly the same shot choice.
+* **Documentation**: API pages for every package, and three new how-to guides.
+
+## 2027.6.6-alpha6
+
+2026-11-28
+
+* **Added**: Tests that the shot choice repeats exactly, and that 500 random kicker values stay inside the limits.
+
+## 2027.6.6-alpha5
+
+2026-11-28
+
+* **Added**: `RobustShotSelector` picks the shot that forgives small errors.
+* **Added**: `ConstantRpmKickerTrimModel` aims with the hood while the wheel keeps one speed.
+
+## 2027.6.6-alpha4
+
+2026-11-28
+
+* **Fixed**: `DynamicWeightTransferModel` pushed the weight to the wrong side on a slope.
+* **Fixed**: Spin decay in `ProjectilePhysicsSim`, the validation error in `BallisticCalibrationFitter`, and the distance driven in `FrictionCircleSlipModel`.
+
+## 2027.6.6-alpha3
+
+2026-11-28
+
+* **Documentation**: Easier wording on the GitBook pages.
+
+## 2027.6.6-alpha2
+
+2026-11-28
+
+* **Documentation**: API pages in GitBook, and a corrected README and contributing guide.
+
+## 2027.6.6-alpha1
+
+2026-11-28
+
+* **Changed**: YACS now uses WPILib `2027.0.0-alpha-8` and Java 25.
+* **Added**: `DynamicWeightTransferModel`, `TireSlipCurveModel`, `TerrainBumpHeightmap` and `PathTrajectoryValidator`.
+* **Added**: Camera positions from CAD, and poses straight from YAMS mechanisms.
+* **Fixed**: The WPILib year in the vendordep. A camera without a valid field of view now gives an error.
+
+## Older versions
+
+They are on the [GitHub releases page](https://github.com/HolyArtist31656/YACS/releases).

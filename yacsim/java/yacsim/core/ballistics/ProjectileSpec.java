@@ -14,9 +14,10 @@ import java.util.Objects;
  * @param radiusMeters Effective collision/aerodynamic radius in meters (must be positive).
  * @param dragCoefficient Dimensionless drag coefficient ({@code Cd >= 0}, ~0.47 for a smooth
  *     sphere).
- * @param airDensityKgPerM3 Ambient air density in kg/m³ (sea-level standard {@code 1.225}).
+ * @param airDensityKgPerM3 Ambient air density in kg/m^3 (sea-level standard {@code 1.225}).
  * @param magnusLiftCoefficient Dimensionless Magnus spin-lift scaling factor ({@code >= 0}).
- * @param gravityMps2 Downward gravitational acceleration magnitude in m/s² (standard {@code 9.80665}).
+ * @param gravityMps2 Downward gravitational acceleration magnitude in m/s^2 (standard {@code
+ *     9.80665}).
  * @param restitution Floor bounce restitution in {@code [0.0, 1.0]} ({@code 0.0} stops on floor).
  */
 public record ProjectileSpec(
@@ -29,10 +30,10 @@ public record ProjectileSpec(
     double gravityMps2,
     double restitution) {
 
-  /** Standard sea-level air density (kg/m³). */
+  /** Standard sea-level air density (kg/m^3). */
   public static final double STANDARD_AIR_DENSITY_KG_PER_M3 = 1.225;
 
-  /** Standard Earth gravity (m/s²). */
+  /** Standard Earth gravity (m/s^2). */
   public static final double STANDARD_GRAVITY_MPS2 = 9.80665;
 
   /** Compact constructor validating positive mass/radius and non-negative coefficients. */

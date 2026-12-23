@@ -1,12 +1,15 @@
-# `yacsim.core.util`
+---
+description: The small JSON reader inside YACS.
+icon: toolbox
+---
 
-Public API types in `yacsim.core.util` (1 types).
+# yacsim.core.util
 
-## `MinimalJson` (`class`)
+## MinimalJson
 
-Zero-dependency recursive-descent JSON parser and pretty-printer used for glTF 2.0 chunks and AdvantageScope `config.json` generation.
+YACS uses this class to read its own files. That way it needs no other JSON library.
 
-**Key constructors and methods:**
+* **`parse(json)`**: Reads JSON text. It returns a `Map`, a `List`, a `String`, a number, a boolean or `null`.
+* **`toPrettyJson(value)`**: Turns the same kinds of values back into text.
 
-- `Object parse(String json)`
-- `String toPrettyJson(Object value)`
+For a robot file, use `CadManifestLoader` in [`yacsim.core.manifest`](yacsim-core-manifest.md) instead.

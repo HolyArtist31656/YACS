@@ -13,6 +13,12 @@ def ROBOT_MAIN_CLASS = "frc.robot.Main"
 
 wpi.java.runSimWithDebugJni = false
 
+repositories {
+    maven {
+        url = uri("../../../vendordep/build/maven/releases")
+    }
+}
+
 dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
     implementation wpi.java.deps.wpilib()

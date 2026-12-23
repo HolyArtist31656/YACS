@@ -1,21 +1,35 @@
 ---
-description: Turn your CAD model into a physics-validated 3D simulation in four steps.
+description: Turn CAD files into a moving 3D robot, then test whether it tips.
 icon: cube
 ---
 
-# Your First CAD-to-Sim Robot
+# Your first CAD simulation
 
-By the end of this tutorial, you will load your robot manifest, model dynamic weight transfer over field bumps, run a JUnit 5 physics check on an autonomous trajectory, and inspect the 3D robot in AdvantageScope.
+In this tutorial you load a small practice robot from CAD files. You move its elevator in simulation. Then you test how hard the robot can drive before it tips.
 
-<figure><img src="../../.gitbook/assets/yacs-weight-transfer-and-tip-risk.png" alt="4-corner normal loads and tipRiskRatio across CG heights"><figcaption><p>YACS tells you the exact acceleration where your inside wheels unload and your robot risks tipping.</p></figcaption></figure>
+You do not need a robot, a motor or an Onshape account.
+
+<figure><img src="../../.gitbook/assets/yacs-cad-to-sim.svg" alt="Onshape, a URDF export and your robot code feed into YACS. YACS puts the parts together and checks for collisions. It sends the robot to AdvantageScope and to JUnit tests."><figcaption><p>What goes into YACS and what comes out.</p></figcaption></figure>
 
 ## The four steps
 
-* **[Step 1: Export CAD or Load URDF](step-1-export-cad-or-urdf.md)** - What you will do: Load your robot's links, masses, and joints with `CadManifestLoader`.
-* **[Step 2: Add Chassis Dynamics & Terrain](step-2-chassis-dynamics-and-terrain.md)** - What you will do: Configure `DynamicWeightTransferModel`, `TireSlipCurveModel`, and `TerrainBumpHeightmap`.
-* **[Step 3: Validate Autonomous Paths in CI](step-3-validate-autonomous-paths.md)** - What you will do: Run `PathTrajectoryValidator` in JUnit 5 to catch tip or slip violations automatically.
-* **[Step 4: View 3D Telemetry in AdvantageScope](step-4-advantagescope-3d.md)** - What you will do: Stream `Pose3d` chassis tilt, mechanism poses, and ballistics to AdvantageScope.
+1. [Load a robot from CAD files](step-1-export-cad-or-urdf.md). You describe two parts and one joint in a small file.
+2. [Watch it move in AdvantageScope](step-2-watch-it-in-advantagescope.md). A command moves the elevator up and down.
+3. [Find the tipping point](step-3-find-the-tipping-point.md). A test tells you which turns lift the wheels.
+4. [Check an autonomous path](step-4-check-an-autonomous-path.md). A test refuses a path that would tip the robot.
 
-{% hint style="info" %}
-**Before you start:** You should know basic Java and have a WPILib 2027 project with [AdvantageScope](https://docs.advantagescope.org/) installed. No prior CAD physics experience is required.
-{% endhint %}
+## Before you start
+
+* [Install YACS](../install-yacs.md) in a WPILib 2027 project.
+* Know how to run a WPILib simulation. If you do not, read [Introduction to Robot Simulation](https://docs.wpilib.org/en/stable/docs/software/wpilib-tools/robot-simulation/introduction.html).
+
+## Words you will see
+
+* **Mesh**: The 3D shape of one part, stored in a `.glb` file.
+* **Link**: One rigid part of the robot, such as the elevator carriage.
+* **Joint**: Where a link moves. A `prismatic` joint slides, and a `revolute` joint turns.
+* **Manifest**: The file `yacsim-robot.json`. It lists all links, joints and cameras.
+* **Pose**: A position together with a direction. WPILib calls it `Pose3d`.
+* **Center of gravity**: The balance point of the whole robot.
+
+If you get stuck, see [Troubleshooting](../troubleshooting.md).

@@ -901,7 +901,7 @@ public final class YamsCommands3Bridge {
    * Elevator}, {@link Pivot}, {@link FlyWheel}, or {@link SmartMotorController}) against a
    * manifest- or URDF-loaded {@link CadRobotConfig}.
    *
-   * <p>Never throws if a name is missing from CAD—instead returns a {@link
+   * <p>Never throws if a name is missing from CAD; instead returns a {@link
    * YacSimDiagnostic.BindingReport} listing every bound mechanism, unmatched Java name, and
    * unbound CAD joint (with copy-pasteable {@code CadUrdfOptions.withJointAlias(...)} hints).
    *

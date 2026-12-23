@@ -21,7 +21,7 @@ import yacsim.core.physics.CadMassProperties;
  * budget limits.
  */
 public final class CadAssetConfig {
-  /** Default 6061 aluminum density in kg/m³ used when computing bounding-box mass properties. */
+  /** Default 6061 aluminum density in kg/m^3 used when computing bounding-box mass properties. */
   public static final double DEFAULT_ALUMINUM_DENSITY = 2700.0;
   /** Default triangle warning/validation budget per CAD asset. */
   public static final int DEFAULT_MAX_TRIANGLES = 150_000;
@@ -91,7 +91,7 @@ public final class CadAssetConfig {
   /**
    * Sets the material density used to estimate mass and inertia when no mass override is set.
    *
-   * @param densityKgPerM3 Positive density in kg/m³.
+   * @param densityKgPerM3 Positive density in kg/m^3.
    * @return This config for chaining.
    */
   public CadAssetConfig withMaterialDensity(double densityKgPerM3) {
@@ -197,7 +197,7 @@ public final class CadAssetConfig {
     return unitScaleToMeters;
   }
 
-  /** @return Material density in kg/m³. */
+  /** @return Material density in kg/m^3. */
   public double getDensityKgPerM3() {
     return densityKgPerM3;
   }

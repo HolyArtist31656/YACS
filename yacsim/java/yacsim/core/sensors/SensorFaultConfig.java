@@ -87,13 +87,13 @@ public record SensorFaultConfig(
 
   /**
    * Realistic 2027 competition profile: 7 ms wired QuestNav 3S VIO, 5.55 Hz Unitree 4D LiDAR L2
-   * (±2 cm noise, 0.48 m self-mask), and μ=1.15 carpet friction.
+   * (+/- 2 cm noise, 0.48 m self-mask), and mu=1.15 carpet friction.
    */
   public static SensorFaultConfig realistic2027() {
     return new SensorFaultConfig(2027L, 0.007, 0.012, 0.35, 5.55, 0.02, 0.48, 16.0, 1.15, 61.0);
   }
 
-  /** High-fault CI stress profile: elevated VIO drift, noisier LiDAR, and slippery carpet μ=0.75. */
+  /** High-fault CI stress profile: more VIO drift, noisier LiDAR, and slippery carpet mu=0.75. */
   public static SensorFaultConfig stressFaults() {
     return new SensorFaultConfig(202706L, 0.012, 0.035, 0.60, 5.55, 0.035, 0.48, 12.0, 0.75, 61.0);
   }

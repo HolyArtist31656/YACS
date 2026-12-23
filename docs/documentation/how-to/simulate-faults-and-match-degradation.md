@@ -1,39 +1,66 @@
-# Simulate robot faults and match degradation
+---
+description: Stop a simulated robot for a while, or let it get slower during the match.
+icon: triangle-exclamation
+---
 
-Use `SimulatedRobotFaultModel` and `MatchDegradationSimModel` in YACSim to verify that your YAECE fault detectors and online RLS capability trackers respond cleanly when a robot browns out, stalls, or slows down mid-match.
+# How do I simulate a robot that breaks down?
 
-## Before you start
-
-- YACSim installed in your robot or simulation project on WPILib `2027.0.0-alpha-8` and Java 25.
-- Familiarity with running a YACSim desktop simulation loop (see [First CAD simulation](../tutorials/first-cad-sim/README.md)).
+Robots brown out, lose a cable or get slower when the battery is empty. If your code reacts to other robots, test it with a robot that stops. YACS has two small models for that.
 
 {% stepper %}
 {% step %}
-### Inject a disabled-robot fault
+### Let a robot stop
 
-Create a `SimulatedRobotFaultModel` in your simulation harness and trigger a stall or power-loss window on a target robot ID during autonomous or teleop.
+`SimulatedRobotFaultModel` drives a robot, stops it at one time and starts it again at another:
 
-**Check it:** In simulation telemetry, the target robot's velocity drops to zero while its chassis stays at the faulted field pose.
+```java
+SimulatedRobotFaultModel partner =
+    new SimulatedRobotFaultModel(
+        new Pose2d(2.0, 4.0, new Rotation2d()),
+        5.0, // the fault starts after 5 seconds
+        8.0, // the robot recovers after 8 seconds
+        2.0); // it rolls out at 2 m/s/s
+
+Pose2d partnerPose = partner.step(timeSeconds, 2.0, 0.0, 0.0);
+```
+
+Call `step` once per loop. The numbers after the time are the speeds it wants: `vx`, `vy` and `omega`.
+
+**Check it:** At 5 seconds the robot is at X = 12 m. It rolls almost 1 m further, stands still, and drives on after 8 seconds.
+
+**If it does not work:** `isFaultActive()` tells you whether the fault runs. If it never does, the time you pass does not increase.
 {% endstep %}
 
 {% step %}
-### Model progressive match degradation
+### Let a robot get slower
 
-Add `MatchDegradationSimModel` to scale cycle time or shooter accuracy over match elapsed time (for example, simulating battery voltage sag or intake wear late in teleop).
+`MatchDegradationSimModel` answers one question: how long does one scoring cycle take at this time of the match?
 
-**Check it:** Run `MatchDegradationSimModelTest` (`./gradlew test --tests "*MatchDegradationSimModelTest"`) and confirm all degradation curves stay finite and monotonic within configured bounds.
+```java
+MatchDegradationSimModel degradation =
+    new MatchDegradationSimModel(
+        8.0, // a normal cycle takes 8 seconds
+        60.0, // the robot gets slower after 60 seconds
+        1.5, // at worst, a cycle takes 1.5 times as long
+        60.0); // it takes 60 seconds to get there
+
+double cycleSeconds = degradation.simulatedCycleTimeSeconds(timeSeconds);
+```
+
+**Check it:** The result is `8.0` at 60 seconds, `10.0` at 90 seconds and `12.0` from 120 seconds on.
+
+**If it does not work:** The third number is a factor and cannot be less than `1.0`.
 {% endstep %}
 
 {% step %}
-### Verify downstream YAECE response
+### Test your reaction
 
-Feed the simulated robot telemetry into `DisabledRobotDetector` and `OnlineCapabilityTracker` (as wired in `YAECE-RebuiltSim-Example`'s `Alpha8Wave1Coordinator` and `Alpha8Wave2Coordinator`).
+Run your strategy code with these values in a JUnit test, and check what it decides. For example, your robot should drive around a partner that stands still.
 
-**Check it:** Confirm `DisabledRobotObstaclePromoter` promotes the stalled robot into the navigation grid and `OnlineCapabilityTracker` adapts its estimated cycle time within 2 to 3 observed cycles.
+**Check it:** The test passes with the fault, and also without it.
+
+**If it does not work:** Print the pose and `currentSpeedMps()` of the partner in every loop. Then compare the time at which your code reacts.
 {% endstep %}
 {% endstepper %}
 
-## If it did not work
-
-- **Fault never triggers:** Verify you pass monotonic match elapsed seconds into the fault model each 20 ms tick.
-- **Simulation diverges on desktop:** Confirm all fault scale factors are finite and clamped to `[0.0, 1.0]` before applying them to chassis velocity.
+Both models only calculate numbers. They do not change your robot, its motors or its battery.

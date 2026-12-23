@@ -1,52 +1,44 @@
-# `yacsim.core.drivetrain`
+---
+description: Show the chassis, swerve modules and wheels in 3D.
+icon: gears
+---
 
-Public API types in `yacsim.core.drivetrain` (3 types).
+# yacsim.core.drivetrain
 
-## `CadDrivetrainConfig` (`class`)
+These classes move the chassis and wheels of your CAD model. If you use YAMS, start with [How do I connect YAMS mechanisms to my CAD model?](../../documentation/how-to/bridge-yams-2027-mechanisms.md)
 
-CAD configuration for a robot drivetrain chassis, 3D gyro orientation, and articulated swerve modules or differential wheels.
+* [`CadDrivetrainConfig`](#caddrivetrainconfig): The chassis and its wheels.
+* [`CadSwerveModuleConfig`](#cadswervemoduleconfig): One swerve module.
+* [`YamsDrivetrainBridge`](#yamsdrivetrainbridge): Creates all modules at once.
 
-**Key constructors and methods:**
+## CadDrivetrainConfig
 
-- `CadDrivetrainConfig(CadAssetConfig chassisAsset)`
-- `CadDrivetrainConfig withFieldPoseSupplier(Supplier<Pose2d> s)`
-- `CadDrivetrainConfig withGyroRotation3dSupplier(Supplier<Rotation3d> s)`
-- `CadDrivetrainConfig addSwerveModule(CadSwerveModuleConfig m)`
-- `CadDrivetrainConfig addDifferentialWheel( String name, CadAssetConfig wheelAsset, Translation3d mount, double wheelRa...`
-- `CadDrivetrainConfig withChassisCollisionEnabled(boolean e)`
-- `CadAssetConfig getChassisAsset()`
-- `Supplier<Pose2d> getFieldPoseSupplier()`
-- `Supplier<Rotation3d> getGyroRotation3dSupplier()`
-- `boolean isChassisCollisionEnabled()`
-- `List<CadSwerveModuleConfig> getSwerveModules()`
-- `Pose3d computeRobotPose3d()`
-- `List<CadComponentConfig> toArticulatedComponents()`
-- `Optional<CadSwerveModuleConfig> getSwerveModule(String name)`
+* **`new CadDrivetrainConfig(chassisAsset)`**: Starts with the chassis model.
+* **`withFieldPoseSupplier(s)`**: Where the robot is on the field.
+* **`withGyroRotation3dSupplier(s)`**: The gyro rotation, for tilt in 3D.
+* **`addSwerveModule(m)`**: Adds one swerve module.
+* **`addDifferentialWheel(name, wheelAsset, mount, wheelRadiusMeters, distSupplier)`**: Adds one wheel of a tank drive. The last value is a function that returns the distance driven, in meters.
+* **`withChassisCollisionEnabled(e)`**: Checks collisions with the chassis. On by default.
+* **`computeRobotPose3d()`**: Combines the field position with the gyro tilt.
+* **`toArticulatedComponents()`**: Returns every wheel and module as a CAD part.
+* **`getSwerveModule(name)`**: Finds one module.
 
-## `CadSwerveModuleConfig` (`class`)
+**Getters:** `getChassisAsset()`, `getFieldPoseSupplier()`, `getGyroRotation3dSupplier()`, `isChassisCollisionEnabled()`, `getSwerveModules()`.
 
-CAD configuration for a single swerve module, animating both steer-fork yaw and wheel spin from a WPILib `SwerveModulePosition` supplier.
+## CadSwerveModuleConfig
 
-**Key constructors and methods:**
+The **steer fork** is the part that turns with the wheel.
 
-- `CadSwerveModuleConfig(String name, Translation3d mountingLocationMeters)`
-- `CadSwerveModuleConfig withWheelRadiusMeters(double r)`
-- `CadSwerveModuleConfig withSteerForkAsset(CadAssetConfig a)`
-- `CadSwerveModuleConfig withWheelAsset(CadAssetConfig a)`
-- `CadSwerveModuleConfig withModulePositionSupplier(Supplier<SwerveModulePosition> s)`
-- `String getName()`
-- `Translation3d getMountingLocationMeters()`
-- `double getWheelRadiusMeters()`
-- `Optional<CadAssetConfig> getSteerForkAsset()`
-- `Optional<CadAssetConfig> getWheelAsset()`
-- `Pose3d computeSteerForkPose3d()`
-- `Pose3d computeWheelPose3d()`
-- `List<CadComponentConfig> toCadComponents()`
+* **`new CadSwerveModuleConfig(name, mountingLocationMeters)`**: A module and its place on the robot.
+* **`withWheelRadiusMeters(r)`**: Wheel radius. Default 0.0508 m, which is a 4 inch wheel.
+* **`withSteerForkAsset(a)`**: The model of the steer fork.
+* **`withWheelAsset(a)`**: The model of the wheel.
+* **`withModulePositionSupplier(s)`**: A function that returns the angle and distance of this module.
+* **`computeSteerForkPose3d()`**, **`computeWheelPose3d()`**: Where the parts are now.
+* **`toCadComponents()`**: Returns both as CAD parts.
 
-## `YamsDrivetrainBridge` (`class`)
+**Getters:** `getName()`, `getMountingLocationMeters()`, `getWheelRadiusMeters()`, `getSteerForkAsset()`, `getWheelAsset()`.
 
-Factory helpers for bridging a YAMS swerve drivetrain directly into `CadDrivetrainConfig`.
+## YamsDrivetrainBridge
 
-**Key constructors and methods:**
-
-- `CadDrivetrainConfig fromYamsSwerve( CadAssetConfig chassisAsset, CadAssetConfig steerForkAsset, CadAssetConfig wheelA...`
+* **`fromYamsSwerve(chassisAsset, steerForkAsset, wheelAsset, wheelRadiusMeters, moduleLocations, fieldPoseSupplier, gyroRotation3dSupplier, modulePositionsSupplier)`**: Creates a `CadDrivetrainConfig` with every module. It works with any swerve library, because it takes only suppliers.

@@ -1,100 +1,286 @@
-# `yacsim.core.physics`
+---
+description: Collisions, tipping, tire grip, ground height and floor balls.
+icon: weight-scale
+---
 
-Public API types in `yacsim.core.physics` (8 types).
+# yacsim.core.physics
 
-## `BoundingBox3d` (`record`)
+**Collisions and mass**
 
-Immutable axis-aligned 3D bounding box in meters.
+* [`CollisionEvent`](#collisionevent): Two parts that touch.
+* [`BoundingBox3d`](#boundingbox3d): A box around a part.
+* [`ObbCollisionDetector`](#obbcollisiondetector): Tests if boxes overlap.
+* [`CadMassProperties`](#cadmassproperties): Mass, center and inertia.
+* [`CadPhysicalSpecExtractor`](#cadphysicalspecextractor): Adds up the mass of all parts.
 
-**Key constructors and methods:**
+**Driving**
 
-- `Translation3d center()`
-- `double halfX()`
-- `double halfY()`
-- `double halfZ()`
-- `double sizeX()`
-- `double sizeY()`
-- `double sizeZ()`
-- `BoundingBox3d scaled(double scaleFactor)`
-- `BoundingBox3d expandedForExtension(double xyMarginMeters, double maxHeightMeters)`
-- `Translation3d[] transformedCorners(Pose3d pose)`
+* [`DynamicWeightTransferModel`](#dynamicweighttransfermodel): Force on each wheel.
+* [`TireSlipCurveModel`](#tireslipcurvemodel): Tire grip.
+* [`TerrainBumpHeightmap`](#terrainbumpheightmap): Bumps and ramps.
+* [`PathTrajectoryValidator`](#pathtrajectoryvalidator): Checks an autonomous path.
 
-## `CadMassProperties` (`record`)
+**Game pieces on the floor**
 
-Immutable mass, center of mass, and principal moments of inertia for a CAD component, with parallel-axis theorem helpers for seeding YAMS physics simulations.
+* [`GamePieceArenaPhysicsSim`](#gamepiecearenaphysicssim): Rolls and bounces many balls.
+* [`ArenaGamePiecePhysicsConfig`](#arenagamepiecephysicsconfig): Settings for the balls.
+* [`IntakeFootprintConfig`](#intakefootprintconfig): Where the intake picks up balls.
+* [`RobotBoundaryConfig`](#robotboundaryconfig): Keeps robots on the field.
+* [`CorridorShuttlePlanner`](#corridorshuttleplanner): Shoots balls into a landing area.
 
-**Key constructors and methods:**
+## CollisionEvent
 
-- `CadMassProperties withTotalMassKg(double targetMassKg)`
-- `Mass mass()`
-- `double momentOfInertiaAboutPivotKgM2( Translation3d pivotMeters, MotionAxis rotationAxis)`
-- `MomentOfInertia momentOfInertiaAboutPivot( Translation3d pivotMeters, MotionAxis rotationAxis)`
-- `CadMassProperties fromBoundingBox(BoundingBox3d box, double densityKgPerM3)`
+* **`componentA`**, **`componentB`**: The two parts. One can be `"Chassis"` or `"ExtensionEnvelope"`, which is the allowed robot size.
+* **`penetrationDepthMeters`**: How deep they overlap.
 
-## `CollisionEvent` (`record`)
+**Method:** `involves(name)` is `true` if one of the parts has this name.
 
-Immutable record describing a single detected OBB overlap or extension-envelope breach.
+## BoundingBox3d
 
-**Key constructors and methods:**
+* **`minX`**, **`minY`**, **`minZ`**: The lowest corner in meters.
+* **`maxX`**, **`maxY`**, **`maxZ`**: The highest corner in meters.
 
-- `boolean involves(String name)`
+**Methods**
 
-## `DynamicWeightTransferModel` (`class`)
+* **`center()`**: The middle.
+* **`sizeX()`**, **`sizeY()`**, **`sizeZ()`**: Full size.
+* **`halfX()`**, **`halfY()`**, **`halfZ()`**: Half size.
+* **`scaled(scaleFactor)`**: A bigger or smaller copy.
+* **`expandedForExtension(xyMarginMeters, maxHeightMeters)`**: A wider copy from the floor up to this height.
+* **`transformedCorners(pose)`**: The eight corners after moving the box.
 
-Quasi-static 4-corner normal-load weight-transfer model for FRC swerve drivetrains. Computes front-left, front-right, back-left, and back-right wheel normal loads from dynamic center-of-gravity coordinates (including moving elevators/arms), chassis planar...
+## ObbCollisionDetector
 
-**Key constructors and methods:**
+An **OBB** is a box that can be turned in any direction. The results are overlap depths in meters. They are empty if nothing touches.
 
-- `DynamicWeightTransferModel(double wheelbaseMeters, double trackwidthMeters)`
-- `CornerLoads compute( double totalMassKg, Translation3d cgRobotFrameMeters, double accelXMps2, double accelYMps2, doub...`
-- `double getWheelbaseMeters()`
-- `double getTrackwidthMeters()`
+* **`testObbCollision(boxA, poseA, boxB, poseB)`**: Tests two boxes.
+* **`testMultiObbCollision(boxesA, poseA, boxesB, poseB)`**: Tests two parts made of many boxes.
+* **`testEnvelopeViolation(componentBox, componentPose, allowedEnvelope)`**: Tests if a box is outside the allowed size.
+* **`testMultiEnvelopeViolation(boxes, componentPose, allowedEnvelope)`**: The same for many boxes.
+* **`spheresOverlap(boxA, poseA, boxB, poseB)`**: A quick first test.
+* **`boundingSphereRadius(box)`**: The radius used in that test.
 
-## `ObbCollisionDetector` (`class`)
+## CadMassProperties
 
-Allocation-free 15-axis Separating Axis Theorem (SAT) collision detector with bounding-sphere broadphase rejection for oriented bounding boxes (OBBs) and robot extension envelopes.
+* **`volumeCubicMeters`**: Volume.
+* **`massKilograms`**: Mass.
+* **`centerOfMassMeters`**: The balance point.
+* **`ixxKgM2`**, **`iyyKgM2`**, **`izzKgM2`**: How hard it is to spin around X, Y and Z.
 
-**Key constructors and methods:**
+**Methods**
 
-- `double boundingSphereRadius(BoundingBox3d box)`
-- `boolean spheresOverlap( BoundingBox3d boxA, Pose3d poseA, BoundingBox3d boxB, Pose3d poseB)`
-- `OptionalDouble testObbCollision( BoundingBox3d boxA, Pose3d poseA, BoundingBox3d boxB, Pose3d poseB)`
-- `OptionalDouble testEnvelopeViolation( BoundingBox3d componentBox, Pose3d componentPose, BoundingBox3d allowedEnvelope)`
-- `OptionalDouble testMultiObbCollision( List<BoundingBox3d> boxesA, Pose3d poseA, List<BoundingBox3d> boxesB, Pose3d po...`
-- `OptionalDouble testMultiEnvelopeViolation( List<BoundingBox3d> boxes, Pose3d componentPose, BoundingBox3d allowedEnve...`
+* **`mass()`**: Mass as a WPILib `Mass`.
+* **`momentOfInertiaAboutPivot(pivotMeters, rotationAxis)`**: How hard it is to spin around a joint, as a WPILib `MomentOfInertia`.
+* **`momentOfInertiaAboutPivotKgM2(pivotMeters, rotationAxis)`**: The same as a number.
+* **`withTotalMassKg(targetMassKg)`**: A copy with another mass.
+* **`fromBoundingBox(box, densityKgPerM3)`**: Estimates the values from a solid box.
 
-## `PathTrajectoryValidator` (`class`)
+## CadPhysicalSpecExtractor
 
-Validates sampled trajectories (from YAPL, Choreo, PathPlanner, or BLine) against dynamic CG weight transfer, tire traction limits, and field terrain heightmaps without coupling YACSim to any pathing library JAR.
+* **`combine(components)`**: Adds up a list of `CadMassProperties`. It returns an `ExtractedRobotMassSpec`.
+* **`validatePrincipalMoments(ixxKgM2, iyyKgM2, izzKgM2)`**: Throws an error if a real object cannot have these values.
+* **`validateInertiaTensor(ixxKgM2, iyyKgM2, izzKgM2, ixyKgM2, ixzKgM2, iyzKgM2)`**: The same check with all six values.
 
-**Key constructors and methods:**
+### ExtractedRobotMassSpec
 
-- `PathTrajectoryValidator( DynamicWeightTransferModel weightTransfer, TireSlipCurveModel tireModel, TerrainBumpHeightmap terrain)`
-- `ValidationReport validate( List<TrajectoryWaypoint> samples, double totalMassKg, Translation3d cgRobotFrameMeters, Va...`
+* **`totalMassKg`**: Total mass.
+* **`yawMoiKgM2`**: How hard the whole robot is to turn.
+* **`compositeCenterOfMassMeters`**: Its balance point.
 
-## `TerrainBumpHeightmap` (`class`)
+## DynamicWeightTransferModel
 
-Analytic 2D field terrain heightmap for FRC bumps, cable protectors, and scoring ramps. Evaluates floor elevation, local pitch/roll tilt, and 6-DoF chassis pose projection from four wheel-contact elevations.
+Calculates how hard each wheel presses on the floor. An example is in [Find the tipping point](../../documentation/tutorials/first-cad-sim/step-3-find-the-tipping-point.md).
 
-**Key constructors and methods:**
+* **`new DynamicWeightTransferModel(wheelbaseMeters, trackwidthMeters)`**: Distance between the wheels, front to back and left to right.
+* **`compute(totalMassKg, cgRobotFrameMeters, accelXMps2, accelYMps2, pitchRad, rollRad)`**: Returns the `CornerLoads` for this acceleration and tilt.
 
-- `TerrainBumpHeightmap addFeature(TerrainFeature feature)`
-- `TerrainBumpHeightmap addCableProtector( String name, double minX, double minY, double maxX, double maxY, double heigh...`
-- `TerrainBumpHeightmap addRampX( String name, double minX, double minY, double maxX, double maxY, double topHeightMeters)`
-- `double heightAt(double xMeters, double yMeters)`
-- `ChassisTerrainSample projectPoseToTerrain( Pose2d pose2d, double wheelbaseMeters, double trackwidthMeters)`
-- `List<TerrainFeature> getFeatures()`
+**Getters:** `getWheelbaseMeters()`, `getTrackwidthMeters()`. The constant `GRAVITY_MPS2` is gravity.
 
-## `TireSlipCurveModel` (`class`)
+### CornerLoads
 
-Simplified Pacejka Magic-Formula tire traction model for FRC swerve treads on competition carpet, capturing peak static grip and post-peak kinetic slip drop-off.
+* **`frontLeftNewtons`**, **`frontRightNewtons`**, **`backLeftNewtons`**, **`backRightNewtons`**: Force on each wheel.
+* **`totalNormalNewtons`**: All four together.
+* **`tipRiskRatio`**: 0 is safe. At 1 a wheel lifts off.
 
-**Key constructors and methods:**
+**Methods:** `minCornerNewtons()` returns the smallest force. `isWheelLifting()` is `true` when a wheel lifts off.
 
-- `TireSlipCurveModel(TreadPreset preset)`
-- `TireSlipCurveModel(TireConfig config)`
-- `double frictionCoefficient(double slipRatio)`
-- `double maxTractionForceNewtons(double normalLoadNewtons, double slipRatio)`
-- `double peakTractionForceNewtons(double normalLoadNewtons)`
-- `double clampWheelForceNewtons( double normalLoadNewtons, double requestedForceNewtons, double slipRatio)`
-- `TireConfig getConfig()`
+## TireSlipCurveModel
+
+The **slip ratio** says how much the wheel slides. 0 is no slip and 1 is only sliding.
+
+* **`new TireSlipCurveModel(preset)`**: Uses a `TreadPreset`.
+* **`new TireSlipCurveModel(config)`**: Uses your own `TireConfig`.
+* **`frictionCoefficient(slipRatio)`**: Grip at this slip.
+* **`maxTractionForceNewtons(normalLoadNewtons, slipRatio)`**: Largest force at this slip.
+* **`peakTractionForceNewtons(normalLoadNewtons)`**: Largest force at the best slip.
+* **`clampWheelForceNewtons(normalLoadNewtons, requestedForceNewtons, slipRatio)`**: Limits a force to what the tire can hold.
+* **`getConfig()`**: The values in use.
+
+### TreadPreset
+
+| Preset | Best grip | Sliding |
+| --- | --- | --- |
+| `NITRILE_CARPET` | 1.25 | 0.92 |
+| `NEOPRENE_CARPET` | 1.15 | 0.85 |
+| `COLSON_CARPET` | 1.00 | 0.76 |
+| `WORN_TREAD_CARPET` | 0.82 | 0.62 |
+
+These are typical numbers. Your wheels and carpet can differ. `config()` returns the full `TireConfig`.
+
+### TireConfig
+
+* **`peakMu`**: Best grip.
+* **`kineticMu`**: Grip while sliding.
+* **`peakSlipRatio`**: Slip at the best grip.
+* **`stiffnessB`**, **`shapeC`**: The shape of the grip curve.
+
+## TerrainBumpHeightmap
+
+The height of the floor. An empty map is flat.
+
+* **`addCableProtector(name, minX, minY, maxX, maxY, heightMeters)`**: Adds a round bump.
+* **`addRampX(name, minX, minY, maxX, maxY, topHeightMeters)`**: Adds a ramp that rises along X.
+* **`addFeature(feature)`**: Adds any `TerrainFeature`.
+* **`heightAt(xMeters, yMeters)`**: Height at one point.
+* **`projectPoseToTerrain(pose2d, wheelbaseMeters, trackwidthMeters)`**: Tilts the robot to fit the floor below its four wheels.
+* **`getFeatures()`**: Every feature.
+
+### TerrainFeature
+
+* **`name`**: Any name.
+* **`shape`**: A `FeatureShape`.
+* **`minX`**, **`minY`**, **`maxX`**, **`maxY`**: The area on the field.
+* **`peakHeightMeters`**: The highest point.
+
+**Method:** `heightAt(x, y)` returns the height of only this feature.
+
+### FeatureShape
+
+* **`COSINE_BUMP`**: A smooth bump.
+* **`LINEAR_RAMP_X`**: A straight ramp.
+* **`PLATEAU`**: A flat step.
+
+### ChassisTerrainSample
+
+* **`pose3d`**: The tilted robot pose.
+* **`pitchRad`**: Tilt forward or back. Positive is nose down.
+* **`rollRad`**: Tilt to the side. Positive is right side down.
+* **`meanHeightMeters`**: Average height of the four wheels.
+
+## PathTrajectoryValidator
+
+Checks if a robot can follow a path without tipping or sliding. A full example is in [Check an autonomous path](../../documentation/tutorials/first-cad-sim/step-4-check-an-autonomous-path.md).
+
+* **`new PathTrajectoryValidator(weightTransfer, tireModel, terrain)`**: Uses the three models above.
+* **`validate(samples, totalMassKg, cgRobotFrameMeters, limits)`**: Checks every point. It returns a `ValidationReport`.
+
+### TrajectoryWaypoint
+
+* **`timeSeconds`**: Time since the start.
+* **`pose`**: Where the robot is on the field.
+* **`fieldVelocities`**: Its speed, measured in field directions.
+
+### ValidationLimits
+
+`FRC_DEFAULT` uses 0.85, 0.95 and 22 degrees.
+
+* **`maxTipRiskRatio`**: Largest tip risk.
+* **`maxTractionDemandRatio`**: Largest part of the tire grip that a path may use.
+* **`maxTerrainTiltDeg`**: Largest tilt in degrees.
+
+### ValidationReport
+
+* **`feasible`**: `true` if the path stays inside every limit.
+* **`summary`**: The first problem in words.
+* **`firstViolationIndex`**: Number of the first bad point, or -1.
+* **`peakLinearAccelMps2`**: Strongest acceleration.
+* **`minCornerLoadNewtons`**: Smallest force on a wheel.
+* **`peakTipRiskRatio`**: Highest tip risk.
+* **`peakTractionDemandRatio`**: Highest share of the tire grip.
+* **`maxTerrainTiltDeg`**: Steepest tilt.
+
+## GamePieceArenaPhysicsSim
+
+Moves many balls with simple physics. Balls bounce off the floor, walls, each other and robots.
+
+* **`new GamePieceArenaPhysicsSim()`**: Uses the default settings.
+* **`new GamePieceArenaPhysicsSim(config)`**: Uses your own settings.
+* **`addStaticObstacle(rect)`**: Adds a solid block.
+* **`spawnFloorPiece(pos)`**: Puts a ball on the floor.
+* **`spawnPiece(x, y, z, vx, vy, vz)`**: Adds a moving ball.
+* **`launchParabolicArc(launchPos, launchHeightMeters, landingPos)`**: Throws a ball toward a point. Air drag makes it land a little short.
+* **`enqueueChuteReturn(nowSec, exitPositionMeters, exitVelocityMps)`**: Brings a scored ball back after a delay.
+* **`releaseReadyChuteReturns(nowSec)`**: Releases the balls whose delay is over. It returns how many.
+* **`consumeInIntakeFootprint(robotPose, footprint, maxCount)`**: Removes balls inside the intake area. It returns how many.
+* **`step(dtSec, robots)`**: Moves everything forward in time.
+
+**Getters:** `getPiecePoses()`, `getActivePieceCount()`, `getQueuedChuteCount()`, `getBounceCount()`, `getBallCollisionCount()`, `getRobotBumpCount()`, `getChuteReturnsReleased()`, `getConfig()`.
+
+### ObstacleRect
+
+* **`minX`**, **`minY`**, **`maxX`**, **`maxY`**: The area.
+* **`maxZ`**: The top. Balls above it fly over.
+
+### RobotBodyState
+
+One robot that can push balls.
+
+* **`xMeters`**, **`yMeters`**, **`headingRad`**: Its position and direction.
+* **`vxMps`**, **`vyMps`**: Its speed on the field.
+* **`radiusMeters`**: Its size as a circle.
+* **`frontIntakeDeployed`**: `true` while the intake is out.
+
+## ArenaGamePiecePhysicsConfig
+
+Get one from `defaults()`. To change values, use `builder()` or `toBuilder()`, then call `build()`. Each builder method has the same name as the value it sets.
+
+* **`radiusMeters`**: Ball radius. Default 0.075.
+* **`gravityMps2`**: Gravity. Default 9.81.
+* **`floorRestitution`**: Bounce on the floor, 0 to 1. Default 0.56.
+* **`wallRestitution`**: Bounce on walls. Default 0.60.
+* **`ballRestitution`**: Bounce between balls. Default 0.55.
+* **`rollingFrictionMps2`**: How fast a rolling ball slows down. Default 0.95.
+* **`airDragPerSec`**: Speed lost in air per second. Default 0.16.
+* **`chuteDelaySec`**: Delay before a scored ball returns. Default 2.
+* **`substepsPerTick`**: Calculation steps per call. Default 2.
+* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.21.
+
+**Constants:** `DEFAULT_RADIUS_METERS`, `DEFAULT_GRAVITY_MPS2`, `DEFAULT_FLOOR_RESTITUTION`, `DEFAULT_WALL_RESTITUTION`, `DEFAULT_BALL_RESTITUTION`, `DEFAULT_ROLLING_FRICTION_MPS2`, `DEFAULT_AIR_DRAG_PER_SEC`, `DEFAULT_CHUTE_DELAY_SEC`, `DEFAULT_SUBSTEPS_PER_TICK`, `DEFAULT_FIELD_LENGTH_METERS`, `DEFAULT_FIELD_WIDTH_METERS`.
+
+## IntakeFootprintConfig
+
+The area in front of the robot where the intake picks up balls. Use `defaults()`, `builder()` or `toBuilder()`, and end with `build()`.
+
+* **`minLocalXMeters`**: Where the area starts, from the robot center. Default 0.18.
+* **`maxLocalXMeters`**: Where it ends. Default 0.82.
+* **`halfWidthYMeters`**: Half of its width. Default 0.45.
+* **`maxIntakeZMeters`**: Highest ball it can take. Default 0.28.
+* **`maxPiecesPerTick`**: Most balls per call. Default 3.
+
+**Constants:** `DEFAULT_MIN_LOCAL_X_METERS`, `DEFAULT_MAX_LOCAL_X_METERS`, `DEFAULT_HALF_WIDTH_Y_METERS`, `DEFAULT_MAX_INTAKE_Z_METERS`, `DEFAULT_MAX_PIECES_PER_TICK`.
+
+## RobotBoundaryConfig
+
+Keeps robots inside the walls and apart from each other. Use `defaults()`, `builder()` or `toBuilder()`, and end with `build()`.
+
+* **`bumperLengthMeters`**, **`bumperWidthMeters`**: Robot size with bumpers. Default 0.8382 by 0.8636.
+* **`wallPaddingMeters`**: Gap to the wall. Default 0.015.
+* **`minRobotSpacingMeters`**: Smallest distance between two robot centers. Default 0.90.
+* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.21.
+
+**Methods**
+
+* **`clampInsideWalls(position, headingRad, frontExtensionMeters)`**: Moves a robot back inside the walls.
+* **`resolveMultiRobotSpacing(xs, ys, iterations)`**: Pushes robots apart. It changes the two arrays.
+
+**Constants:** `DEFAULT_BUMPER_LENGTH_METERS`, `DEFAULT_BUMPER_WIDTH_METERS`, `DEFAULT_WALL_PADDING_METERS`, `DEFAULT_MIN_ROBOT_SPACING_METERS`, `DEFAULT_FIELD_LENGTH_METERS`, `DEFAULT_FIELD_WIDTH_METERS`.
+
+## CorridorShuttlePlanner
+
+* **`launchToNearestCorridor(arenaSim, launchPos, launchZ, corridors, fracX, fracY)`**: Throws a ball into the closest landing area. It returns the landing point. `fracX` and `fracY` pick the spot inside the area, from 0 to 1.
+
+### CorridorLandingZone
+
+* **`minX`**, **`maxX`**, **`minY`**, **`maxY`**: The landing area.
+
+**Methods:** `center()` returns the middle. `sample(fracX, fracY)` returns a point inside.

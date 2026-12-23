@@ -207,7 +207,7 @@ public record CadRobotManifest(
    * child link's {@link CadMassProperties}.
    *
    * @param jointName Joint name to inspect.
-   * @return Axis moment of inertia in kg·m².
+   * @return Axis moment of inertia in kg*m^2.
    * @throws IllegalStateException If neither the joint nor its child link specifies inertia.
    */
   public MomentOfInertia getJointMomentOfInertia(String jointName) {

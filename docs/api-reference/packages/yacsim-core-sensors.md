@@ -1,43 +1,93 @@
-# `yacsim.core.sensors`
+---
+description: Simulate a headset tracker, a lidar, wheel slip and robot faults.
+icon: satellite-dish
+---
 
-Public API types in `yacsim.core.sensors` (4 types).
+# yacsim.core.sensors
 
-## `FrictionCircleSlipModel` (`class`)
+These classes add realistic errors to perfect simulation values. They do not simulate cameras or AprilTags. Use YALL for that. Examples are in [How do I simulate sensors with errors?](../../documentation/how-to/simulate-noisy-sensors-and-faults.md) and [How do I simulate a robot that breaks down?](../../documentation/how-to/simulate-faults-and-match-degradation.md)
 
-Friction-circle swerve traction and wheel-slip model clamping total carpet traction force to `mu * m * g` (equivalently `mu * m * g / 4` per module). When commanded acceleration exceeds carpet grip, wheel-encoder odometry advances faster than true chassis...
+* [`SensorFaultConfig`](#sensorfaultconfig): How big the errors are.
+* [`QuestNavSim`](#questnavsim): A VR headset that tracks the robot.
+* [`Lidar3dSim`](#lidar3dsim): A laser scanner that finds objects.
+* [`FrictionCircleSlipModel`](#frictioncircleslipmodel): Wheels that slide.
+* [`SimulatedRobotFaultModel`](#simulatedrobotfaultmodel): A robot that loses power.
+* [`MatchDegradationSimModel`](#matchdegradationsimmodel): A robot that gets slower.
 
-**Key constructors and methods:**
+## SensorFaultConfig
 
-- `FrictionCircleSlipModel(SensorFaultConfig config, Pose2d initialPose)`
-- `SlipStepResult step( double dtSeconds, double commandedVxFieldMps, double commandedVyFieldMps, double omegaRadPerSec)`
+**Presets**
 
-## `Lidar3dSim` (`class`)
+* **`ideal()`**: No sensor errors.
+* **`realistic2027()`**: Typical errors.
+* **`stressFaults()`**: Large errors and a slippery floor.
 
-360-degree 3D LiDAR cluster simulator (Unitree 4D LiDAR L2 at 5.55 Hz or Livox Mid-360 at 10 Hz) with self-chassis footprint masking, ±2 cm Gaussian range noise, and line-of-sight occlusion against static `FieldObstacle3d` OBBs loaded from `yacsim-field.json`.
+**Values**
 
-**Key constructors and methods:**
+The numbers in brackets are from `realistic2027()`.
 
-- `Lidar3dSim(SensorFaultConfig config, List<FieldObstacle3d> staticObstacles)`
-- `Optional<List<LidarCluster>> scan( double timestampSec, Pose3d egoTruthPose3d, List<Translation3d> dynamicTargetsField)`
+* **`seed`**: Start value for random numbers. The same seed gives the same errors (2027).
+* **`questNavLatencySec`**: Delay of the headset (0.007).
+* **`questNavDriftMetersPerSec`**: How fast its position drifts (0.012).
+* **`questNavMaxDriftMeters`**: Largest drift (0.35).
+* **`lidarScanRateHz`**: Scans per second (5.55).
+* **`lidarRangeNoiseStdDevMeters`**: Typical distance error (0.02).
+* **`lidarSelfMaskRadiusMeters`**: Ignores objects this close to the robot center (0.48).
+* **`lidarMaxRangeMeters`**: Farthest object it sees (16).
+* **`frictionCoefficientMu`**: Tire grip (1.15).
+* **`robotMassKg`**: Robot mass (61).
 
-## `QuestNavSim` (`class`)
+## QuestNavSim
 
-Deterministic 120 Hz wired Meta Quest 3 / 3S VIO simulator (`QuestNav`) driven by YACSim's ground-truth `SimTruthPose3d`. Models bounded random-walk drift, 5-10 ms wired USB-C Ethernet transport latency, tracking-loss blackouts, and Phase 1 / Phase 2...
+* **`new QuestNavSim(config)`**: Uses a `SensorFaultConfig`.
+* **`step(timestampSec, truthPose3d)`**: Give it the exact pose. It returns the pose the headset would report.
+* **`injectTrackingLoss(currentTimestampSec, durationSec)`**: Makes it lose tracking for some time.
+* **`resetPose(alignedFieldPose)`**: Removes the drift, like a pose reset on the robot.
+* **`getCurrentDriftMeters()`**: How far off it is now.
 
-**Key constructors and methods:**
+### VioSample
 
-- `QuestNavSim(SensorFaultConfig config)`
-- `void injectTrackingLoss(double currentTimestampSec, double durationSec)`
-- `void resetPose(Pose3d alignedFieldPose)`
-- `Optional<VioSample> step(double timestampSec, Pose3d truthPose3d)`
-- `double getCurrentDriftMeters()`
+* **`estimatedPose3d`**: The reported pose.
+* **`captureTimestampSec`**: When it was measured.
+* **`trackingValid`**: `false` while tracking is lost.
 
-## `SensorFaultConfig` (`record`)
+## Lidar3dSim
 
-Deterministic noise, latency, dropout, and traction-slip configuration for non-camera 3D environment and chassis physics simulation models in `yacsim.core.sensors`. Camera and AprilTag simulation is intentionally excluded from YACSim and owned by YALL...
+* **`new Lidar3dSim(config, staticObstacles)`**: Objects behind an obstacle are hidden.
+* **`scan(timestampSec, egoTruthPose3d, dynamicTargetsField)`**: Returns the objects it sees. The result is empty if no new scan is ready.
 
-**Key constructors and methods:**
+### LidarCluster
 
-- `SensorFaultConfig ideal()`
-- `SensorFaultConfig realistic2027()`
-- `SensorFaultConfig stressFaults()`
+* **`fieldCenterMeters`**: Where the object is on the field.
+* **`rangeMeters`**: Its distance.
+* **`confidence`**: How sure the sensor is. It drops with distance, down to 0.5.
+* **`timestampSec`**: Time of the scan.
+
+## FrictionCircleSlipModel
+
+Limits the robot's acceleration to the tire grip. When the wheels slide, the wheel odometry is wrong.
+
+* **`new FrictionCircleSlipModel(config, initialPose)`**: Sets the grip and the start.
+* **`step(dtSeconds, commandedVxFieldMps, commandedVyFieldMps, omegaRadPerSec)`**: Moves the robot with the speed you asked for.
+
+### SlipStepResult
+
+* **`truthPose2d`**: Where the robot really is.
+* **`wheelOdometryPose2d`**: Where the wheels say it is.
+* **`truthVxMps`**, **`truthVyMps`**: Its real speed.
+* **`skidRatio`**: How much it slides.
+* **`slipping`**: `true` while it slides.
+
+## SimulatedRobotFaultModel
+
+* **`new SimulatedRobotFaultModel(initialPose, faultStartSec, recoverySec, coastDownDecelMps2)`**: Sets when power is lost, when it returns, and how fast the robot slows down.
+* **`step(timestampSec, commandedVxMps, commandedVyMps, commandedOmegaRadPerSec)`**: Returns the new pose. During the fault it ignores your command and rolls to a stop.
+
+**Getters:** `isFaultActive()`, `currentSpeedMps()`, `currentPose()`.
+
+## MatchDegradationSimModel
+
+A **cycle** is the time to pick up and score once.
+
+* **`new MatchDegradationSimModel(baselineCycleSec, degradationStartSec, maxMultiplier, rampDurationSec)`**: Sets the normal cycle, when it gets slower and by how much.
+* **`simulatedCycleTimeSeconds(matchTimeSec)`**: Returns the cycle time at this moment.

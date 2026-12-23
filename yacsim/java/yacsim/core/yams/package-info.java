@@ -3,7 +3,7 @@
 
 /**
  * Axis definitions ({@link yacsim.core.yams.MotionAxis}) and pose-supplier helpers ({@link
- * yacsim.core.yams.YamsMechanismBridge}) for connecting angular, linear, and parent–child mechanism
+ * yacsim.core.yams.YamsMechanismBridge}) for connecting angular, linear, and parent-child mechanism
  * kinematics to YACSim articulated CAD components.
  */
 package yacsim.core.yams;

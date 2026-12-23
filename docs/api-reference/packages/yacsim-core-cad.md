@@ -1,83 +1,107 @@
-# `yacsim.core.cad`
+---
+description: Read CAD model files and describe their units and rotation.
+icon: cube
+---
 
-Public API types in `yacsim.core.cad` (7 types).
+# yacsim.core.cad
 
-## `CadAssetConfig` (`class`)
+A **mesh** is a 3D shape made of triangles. YACS reads `.glb`, `.gltf`, `.obj` and `.stl` meshes.
 
-Configuration for a single CAD mesh asset (`.glb`, `.gltf`, `.obj`, or `.stl`), including unit scaling, material density, AdvantageScope zeroed transforms, and triangle budget limits.
+* [`CadAssetConfig`](#cadassetconfig): One model file, its units and its mass.
+* [`CadCoordinateSystem`](#cadcoordinatesystem): Presets for common CAD programs.
+* [`MeshParser`](#meshparser): Reads a model file.
+* [`MeshMetadata`](#meshmetadata): What was found in the file.
+* [`MeshFormat`](#meshformat): The file types.
+* [`GlbMerger`](#glbmerger): Combines `.glb` files.
+* [`CadMeshValidationException`](#cadmeshvalidationexception): The error for a bad file.
 
-**Key constructors and methods:**
+## CadAssetConfig
 
-- `CadAssetConfig(Path meshPath)`
-- `CadAssetConfig withUnitScaleToMeters(double scale)`
-- `CadAssetConfig withMillimeterUnits()`
-- `CadAssetConfig withInchUnits()`
-- `CadAssetConfig withMaterialDensity(double densityKgPerM3)`
-- `CadAssetConfig withMassOverrideKg(double massKg)`
-- `CadAssetConfig withMassPropertiesOverride(CadMassProperties massProperties)`
-- `CadAssetConfig withZeroedPosition(Translation3d pos)`
-- `CadAssetConfig withZeroedRotation(Rotation3d rot)`
-- `CadAssetConfig addZeroedRotation(String axis, double degrees)`
-- `CadAssetConfig withCoordinateSystem(CadCoordinateSystem preset)`
-- `CadAssetConfig withMaxTriangleBudget(int maxTriangles)`
-- `Path getMeshPath()`
-- `double getUnitScaleToMeters()`
-- `double getDensityKgPerM3()`
-- `OptionalDouble getMassOverrideKg()`
-- `Optional<CadMassProperties> getMassPropertiesOverride()`
-- `Translation3d getZeroedPositionMeters()`
+* **`new CadAssetConfig(meshPath)`**: One model file, in meters.
 
-## `CadCoordinateSystem` (`enum`)
+**Units and rotation**
 
-Standard CAD export coordinate-system presets that configure unit scaling and ordered AdvantageScope zeroed rotations to align CAD axes with WPILib's NWU frame (+X forward, +Y left, +Z up, meters).
+* **`withCoordinateSystem(preset)`**: Sets units and rotation for your CAD program. Start with this one.
+* **`withUnitScaleToMeters(scale)`**: Meters per unit in the file. Default 1.
+* **`withMillimeterUnits()`**: The file uses millimeters.
+* **`withInchUnits()`**: The file uses inches.
+* **`addZeroedRotation(axis, degrees)`**: Adds a turn around `"x"`, `"y"` or `"z"`. Turns happen in the order you add them.
+* **`withZeroedRotation(rot)`**: One rotation. Used only if you add no turns.
+* **`withZeroedPosition(pos)`**: Shifts the model, in meters.
 
-**Key constructors and methods:**
+**Mass**
 
-- `double getUnitScaleToMeters()`
-- `List<CadAssetConfig.AxisRotation> getZeroedRotations()`
+Without these, YACS estimates the mass from the shape and a density of 2700 kg/m^3 (`DEFAULT_ALUMINUM_DENSITY`).
 
-## `CadMeshValidationException` (`class`)
+* **`withMaterialDensity(densityKgPerM3)`**: Another material.
+* **`withMassOverrideKg(massKg)`**: The mass you measured.
+* **`withMassPropertiesOverride(massProperties)`**: Exact mass, center and inertia from CAD.
 
-Thrown when a CAD mesh file is missing, unsupported, malformed, or exceeds CPU-parsed triangle budget limits.
+**Size limit**
 
-**Key constructors and methods:**
+* **`withMaxTriangleBudget(maxTriangles)`**: Default 150,000 (`DEFAULT_MAX_TRIANGLES`). An `.stl` or `.obj` file above it fails to load. A `.glb` file only prints a warning.
 
-- `CadMeshValidationException(String message)`
-- `CadMeshValidationException(String message, Throwable cause)`
+**Getters:** `getMeshPath()`, `getUnitScaleToMeters()`, `getDensityKgPerM3()`, `getMassOverrideKg()`, `getMassPropertiesOverride()`, `getZeroedPositionMeters()`, `getZeroedRotation()`, `getOrderedZeroedRotations()`, `getMaxTriangleBudget()`.
 
-## `GlbMerger` (`class`)
+### AxisRotation
 
-Zero-dependency pure-Java GLB 2.0 merger for combining multi-`<visual>` URDF links (such as Onshape's native URDF export, where a single ` ` references multiple part `.glb` files with individual `<origin xyz="..." rpy="..."/>` transforms) into one...
+One turn.
 
-**Key constructors and methods:**
+* **`axis`**: `"x"`, `"y"` or `"z"`.
+* **`degrees`**: The angle.
 
-- `void merge(List<VisualInstance> instances, Path outputGlb)`
-- `double computeTransformedMinZ(List<VisualInstance> instances)`
-- `void merge( List<VisualInstance> instances, Path outputGlb, boolean convertZUpToYUp)`
-- `void merge( List<VisualInstance> instances, Path outputGlb, boolean convertZUpToYUp, double zShiftMeters)`
+## CadCoordinateSystem
 
-## `MeshFormat` (`enum`)
+* **`WPILIB_NWU`**: Meters, X forward, Y left, Z up. No change needed.
+* **`ONSHAPE_GLTF`**: Meters. Turns 90 degrees around X, then 90 around Z.
+* **`SOLIDWORKS_MM`**: Millimeters. Same turns as Onshape.
+* **`FUSION_360_MM`**: Millimeters. No turn.
+* **`BLENDER_GLTF`**: Meters. Turns 90 degrees around X.
 
-Supported CAD mesh file formats parsed by `MeshParser`.
+**Getters:** `getUnitScaleToMeters()`, `getZeroedRotations()`.
 
-**Key constructors and methods:**
+## MeshParser
 
-- `String getExtension()`
-- `MeshFormat fromPath(Path path)`
+* **`parse(config)`**: Reads the file of a `CadAssetConfig`. It returns a `MeshMetadata`.
+* **`clearCache()`**: Forgets the files it already read. Useful after you export again.
+* **`MAX_SUB_OBBS`**: A `.glb` file is split into at most 64 collision boxes.
 
-## `MeshMetadata` (`record`)
+## MeshMetadata
 
-Immutable metadata extracted from a parsed CAD mesh without retaining GPU vertex buffers.
+* **`sourcePath`**: The file.
+* **`format`**: The file type.
+* **`triangleCount`**: Number of triangles.
+* **`fileSizeBytes`**: File size.
+* **`localBounds`**: The box around the whole part.
+* **`massProperties`**: Mass, center and inertia.
+* **`collisionSubBounds`**: The boxes used to check for collisions.
 
-**Key constructors and methods:**
+## MeshFormat
 
-- `MeshMetadata( Path sourcePath, MeshFormat format, int triangleCount, long fileSizeBytes, BoundingBox3d localBounds, CadMassProperties massProperties)`
+The values are `STL`, `OBJ`, `GLB` and `GLTF`.
 
-## `MeshParser` (`class`)
+* **`fromPath(path)`**: Finds the type from the file name.
+* **`getExtension()`**: Returns the ending, such as `.glb`.
 
-Zero-dependency CAD mesh parser supporting header-only glTF 2.0 (`.glb`/`.gltf`) with full scene-graph node-transform traversal, plus streaming Wavefront `.obj` and ASCII/binary `.stl` files.
+## GlbMerger
 
-**Key constructors and methods:**
+The URDF loader uses this class to join parts into one file.
 
-- `void clearCache()`
-- `MeshMetadata parse(CadAssetConfig config)`
+* **`merge(instances, outputGlb)`**: Writes all models into one `.glb` file.
+* **`merge(instances, outputGlb, convertZUpToYUp)`**: Can turn the result, because glTF files use Y for up.
+* **`merge(instances, outputGlb, convertZUpToYUp, zShiftMeters)`**: Can also move it up or down.
+* **`computeTransformedMinZ(instances)`**: Returns the lowest point, in meters.
+
+### VisualInstance
+
+* **`glbPath`**: The model file.
+* **`translationMeters`**, **`rotation`**: Where to put it.
+* **`scale`**: Size factor. Normally 1.
+* **`noSimplify`**: `true` keeps every triangle in AdvantageScope.
+
+## CadMeshValidationException
+
+Thrown when a model file is damaged or too big. The message says which file.
+
+* **`new CadMeshValidationException(message)`**: Only a message.
+* **`new CadMeshValidationException(message, cause)`**: Also keeps the first error.

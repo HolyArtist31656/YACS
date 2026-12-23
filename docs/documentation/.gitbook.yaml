@@ -1,0 +1,10 @@
+root: ./
+
+structure:
+  readme: README.md
+  summary: SUMMARY.md
+
+redirects:
+  tutorials/first-cad-sim/step-2-chassis-dynamics-and-terrain: tutorials/first-cad-sim/step-3-find-the-tipping-point.md
+  tutorials/first-cad-sim/step-3-validate-autonomous-paths: tutorials/first-cad-sim/step-4-check-an-autonomous-path.md
+  tutorials/first-cad-sim/step-4-advantagescope-3d: tutorials/first-cad-sim/step-2-watch-it-in-advantagescope.md
