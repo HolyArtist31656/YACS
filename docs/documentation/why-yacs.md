@@ -1,18 +1,30 @@
 ---
+description: What YACS finds before the robot is built, and what it cannot do.
 icon: rocket
 ---
 
 # Why YACS?
 
-## The problem with "magic carpet" simulations
+Robot code is often finished before the robot. A plain simulation runs that code, but it draws arrows and lines. It also assumes perfect tires, a flat floor and no weight that moves.
 
-Default FRC simulations assume infinite tire grip, a flat table-top floor, zero chassis weight transfer, and vacuum ballistics. Your autonomous routine looks flawless on your laptop, then at your first regional, the robot lifts its inside wheels on a sharp turn, bounces over a cable protector, and shoots 30 cm short because of air drag.
+YACS uses your CAD files instead.
 
-## What YACS gives your team
+<figure><img src=".gitbook/assets/yacs-cad-to-sim.svg" alt="Onshape, a URDF export and your robot code feed into YACS. YACS puts the parts together and checks for collisions. It sends the robot to AdvantageScope and to JUnit tests."><figcaption><p>YACS sits between your CAD, your code and your tests.</p></figcaption></figure>
 
-1. **Direct CAD & URDF import:** `CadManifestLoader` reads link masses, moments of inertia, joint axes, and camera transforms straight from Onshape or URDF.
-2. **Real chassis physics:** `DynamicWeightTransferModel` computes 4-corner normal loads and exact 3-wheel lift, `TireSlipCurveModel` models peak-to-kinetic grip drop-off, and `TerrainBumpHeightmap` projects your 2D pose onto cable protectors and ramps.
-3. **Automated CI path validation:** `PathTrajectoryValidator` checks any autonomous path (from **YAPL**, Choreo, or PathPlanner) inside JUnit 5 and fails your build *before* a tipping auto reaches the field.
-4. **Calibrated 3D ballistics:** RK4 integration with quadratic air drag, Magnus backspin lift, buoyancy (3.3%), and added mass (1.7%) matches real foam/plastic game pieces out past 6 meters.
+## What it does for you
 
-<figure><img src=".gitbook/assets/yacs-pipeline-architecture.png" alt="YACSim CAD-to-Physics Pipeline"><figcaption><p>YACS pairs cleanly with YAMS mechanism Pose3d SPIs and YAPL trajectories without locking you into any single vendor.</p></figcaption></figure>
+* **See the real robot**: Every arm, elevator and wheel moves in AdvantageScope as your code tells it to.
+* **Find collisions early**: You learn that the intake hits the bumper before you cut metal.
+* **Stop typing numbers**: Joint limits and camera positions come from CAD, so they match the robot.
+* **Catch paths that tip**: A test fails when a path is too fast for the center of gravity.
+* **Plan shots**: See how air drag and spin change the flight of a game piece.
+* **Test bad days**: Let sensors drift, wheels slip and robots stop.
+
+## What it does not do
+
+* **It does not run your motors.** YAMS or your own simulation does. YACS shows the result.
+* **It does not push things around.** YACS finds a collision, but the robot does not bounce off. For real contact, use [YAPS](https://github.com/HolyArtist31656/YAPS).
+* **It does not simulate cameras.** [YALL](https://github.com/Yet-Another-Software-Suite) does.
+* **It does not replace testing.** The models are simple on purpose. Measure the real robot and correct your numbers.
+
+Convinced? [Install YACS](tutorials/install-yacs.md).

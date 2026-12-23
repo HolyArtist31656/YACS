@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" role="img" aria-labelledby="yacs-tip-limit-title yacs-tip-limit-desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="yacs-tip-limit-title">How hard can you turn before wheels lift?</title>
+  <desc id="yacs-tip-limit-desc">Bar chart for a robot with 0.60 m between the wheels. With the center of gravity at 0.25 m, wheels lift at 11.8 meters per second squared. At 0.42 m they lift at 7.0, and at 0.65 m at 4.5.</desc>
+  <rect x="0" y="0" width="800" height="480" fill="#0b0f17"/>
+  <text x="40" y="52" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">How hard can you turn before wheels lift?</text>
+  <text x="40" y="88" font-size="22" font-weight="400" fill="#94a3b8" text-anchor="start">Limit in m/s/s for wheels 0.60 m apart</text>
+  <text x="40" y="136" font-size="22" font-weight="600" fill="#f1f5f9" text-anchor="start">Elevator down: center of gravity at 0.25 m</text>
+  <rect x="40" y="152" width="708" height="56" rx="6" fill="#334155"/>
+  <text x="732" y="188" font-size="26" font-weight="700" fill="#f1f5f9" text-anchor="end">11.8</text>
+  <text x="40" y="252" font-size="22" font-weight="600" fill="#f1f5f9" text-anchor="start">Elevator halfway: 0.42 m</text>
+  <rect x="40" y="268" width="420" height="56" rx="6" fill="#334155"/>
+  <text x="444" y="304" font-size="26" font-weight="700" fill="#f1f5f9" text-anchor="end">7.0</text>
+  <text x="40" y="368" font-size="22" font-weight="600" fill="#f1f5f9" text-anchor="start">Elevator all the way up: 0.65 m</text>
+  <rect x="40" y="384" width="272" height="56" rx="6" fill="#f59e0b"/>
+  <text x="296" y="420" font-size="26" font-weight="700" fill="#0b0f17" text-anchor="end">4.5</text>
+</svg>

@@ -98,7 +98,7 @@ class SensorSimAndFaultTest {
         1, scan0.get().size(), "Only the unoccluded opponent outside self-mask should appear");
     assertTrue(
         scan0.get().get(0).fieldCenterMeters().getDistance(visibleOpponent) < 0.15,
-        "Detected cluster should be within realistic ±2 cm Gaussian range noise");
+        "Detected cluster should be within realistic +/- 2 cm Gaussian range noise");
 
     // Intermediate tick at t=0.06s (< 0.18s scan period) must return empty
     assertTrue(
@@ -134,7 +134,7 @@ class SensorSimAndFaultTest {
     double fieldWid = 8.07;
     Pose2d blue = new Pose2d(2.40, 4.04, Rotation2d.fromDegrees(30.0));
 
-    // Rotational 180° symmetry preserves angular velocity sign; reflection flips heading sign
+    // Rotational 180 deg symmetry preserves angular velocity sign; reflection flips heading sign
     Pose2d redRot =
         new Pose2d(
             fieldLen - blue.getX(),

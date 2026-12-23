@@ -40,7 +40,7 @@ import yacsim.core.yams.MotionAxis;
  * @param lengthMeters Optional mechanism length (for example arm length in meters).
  * @param wheelRadiusMeters Optional wheel, roller, or elevator drum radius in meters.
  * @param momentOfInertiaKgM2 Optional CAD-computed scalar moment of inertia about the joint axis
- *     in kg·m².
+ *     in kg*m^2.
  */
 public record CadJointManifest(
     String name,

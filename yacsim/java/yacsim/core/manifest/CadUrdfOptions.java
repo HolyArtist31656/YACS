@@ -18,7 +18,7 @@ import java.util.Set;
 /**
  * Fluent code-side options for loading native Onshape (or generic) URDF archives and XML files.
  *
- * <p>Solves real-world FRC CAD export pain points directly in Java—even when the CAD assembly has
+ * <p>Solves real-world FRC CAD export pain points directly in Java, even when the CAD assembly has
  * un-suppressed fasteners, default Onshape mate names ({@code revolute_1}), or static simplified
  * swerve blocks baked into the chassis:
  *
@@ -129,7 +129,7 @@ public final class CadUrdfOptions {
   /**
    * When combined with {@link #keepOnlyJoints(Collection)}, merges non-excluded, non-selected URDF
    * links directly into the chassis {@code root.glb} at their cumulative URDF forward-kinematics
-   * resting pose instead of hiding them—preserving 100% visual fidelity while keeping {@code
+   * resting pose instead of hiding them, preserving 100% visual fidelity while keeping {@code
    * ComponentPoses} lean.
    *
    * @param enabled {@code true} to bake non-selected structural links into {@code root.glb}.

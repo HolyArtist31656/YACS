@@ -1,15 +1,21 @@
 ---
+description: Tutorials, how-to guides and explanations for YACS.
 icon: hand-wave
 ---
 
 # Welcome to YACS
 
-**YACS** (*Yet Another CAD Simulator*) bridges the gap between your CAD assembly and your WPILib 2027 robot code. Instead of hand-typing guesses for robot mass, CG height, or camera mounts, and hoping your autos don't tip on competition carpet, YACS loads your real geometry and runs physics checks in seconds.
+YACS (Yet Another CAD Simulator) shows your CAD model as a moving 3D robot, driven by your own robot code. It also tells you when that robot would tip, slide, collide or miss a shot.
+
+It works with WPILib 2027, Java 25 and Commands v3.
 
 ## Pick where to start
 
-* **See what YACS catches before you cut metal** - Jump to: [Why YACS?](why-yacs.md)
-* **Install YACS `v2027.6.6-alpha1` in your project** - Jump to: [Install YACS](tutorials/install-yacs.md)
-* **Go from CAD export to validated 3D sim in 4 steps** - Jump to: [Your First CAD-to-Sim Robot](tutorials/first-cad-sim/README.md)
-* **Automatically extract `Transform3d` camera mounts from Onshape** - Jump to: [How do I export Onshape CAD and camera transforms?](how-to/export-onshape-and-cameras.md)
-* **Test whether an auto path will tip your robot** - Jump to: [How do I validate YAPL trajectories before competition?](how-to/validate-yapl-trajectories-in-ci.md)
+* **You are new to YACS**: [Install it](tutorials/install-yacs.md), then follow [Your first CAD simulation](tutorials/first-cad-sim/README.md).
+* **You want to know if you need it**: Read [Why YACS?](why-yacs.md)
+* **You have an Onshape robot**: [Export it](how-to/export-onshape-and-cameras.md).
+* **You already use YAMS**: [Connect your mechanisms](how-to/bridge-yams-2027-mechanisms.md).
+* **You worry about an autonomous path**: [Check it for tipping](how-to/validate-yapl-trajectories-in-ci.md).
+* **Something does not work**: Look in [Troubleshooting](tutorials/troubleshooting.md).
+
+Every class is described in the [API Reference](../api-reference/README.md).

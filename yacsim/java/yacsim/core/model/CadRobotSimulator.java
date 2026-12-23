@@ -311,7 +311,7 @@ public final class CadRobotSimulator implements AutoCloseable {
   }
 
   /**
-   * Returns the effective legal extension envelope—either explicitly set via {@link
+   * Returns the effective legal extension envelope, either explicitly set via {@link
    * CadRobotConfig#withExtensionEnvelope} or auto-derived from chassis bounds via {@link
    * CadRobotConfig#withExtensionMargin}.
    *

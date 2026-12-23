@@ -12,7 +12,7 @@ A clear description of what went wrong.
 - Library version:
 - WPILib version (e.g., `2027.0.0-alpha-8`):
 - Command framework (`Commands v3` / `Commands v2` / `Standalone`):
-- Simulation or real robot (SystemCore / roboRIO):
+- Simulation or real robot (SystemCore):
 
 ## Minimal reproduction
 Paste the smallest code snippet or `.wpilog` / test case that reproduces the issue.

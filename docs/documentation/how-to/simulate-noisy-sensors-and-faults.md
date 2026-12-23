@@ -1,72 +1,102 @@
-# How do I simulate noisy QuestNav VIO, 3D LiDAR, and friction-circle wheel slip?
+---
+description: Test your localization with a drifting headset, a noisy LiDAR and slipping wheels.
+icon: satellite-dish
+---
 
-Use this guide to decouple noisy simulated odometry from ground-truth poses so you can test localization and sensor recovery before touching real hardware.
+# How do I simulate sensors with errors?
 
-## Before you start
+In a simple simulation, every sensor is perfect. Real ones drift, lag and drop out. YACS has models for three of them. Each one takes the true position of the robot and returns what the sensor would report.
 
-This guide assumes `YACSim-core` is installed (see [Install YACS](../tutorials/install-yacs.md)). Remember YACS's YASS library boundary: camera and AprilTag simulation lives in `YALL` (`yall.sim.VisionSim`), while `yacsim.core.sensors` owns non-camera 3D environment and chassis physics sensors.
-
-## Wire noisy sensors and wheel slip
+{% hint style="info" %}
+Cameras and AprilTags are not part of YACS. Use `yall.sim.VisionSim` from [YALL](https://github.com/Yet-Another-Software-Suite) for them.
+{% endhint %}
 
 {% stepper %}
 {% step %}
-### Configure realistic 2027 sensor faults with `SensorFaultConfig`
+### Pick how bad the errors are
 
-`SensorFaultConfig.realistic2027()` provides repeatable latency, Gaussian noise, random-walk drift, and dropout probabilities for headless fault-injection tests.
+`SensorFaultConfig` holds all error sizes and the **seed**. The seed is the start value of the random numbers. The same seed gives the same errors in every run.
 
 ```java
-// Fragment: create a realistic fault config (package first.robot.sim)
-import yacsim.core.sensors.SensorFaultConfig;
-
 SensorFaultConfig faults = SensorFaultConfig.realistic2027();
 ```
 
-**Check it:** Confirm `faults` constructs cleanly with finite positive standard deviations and non-negative dropout probabilities.
+* **`ideal()`**: No drift, no noise and no delay.
+* **`realistic2027()`**: 7 ms delay, slow drift, normal carpet.
+* **`stressFaults()`**: More delay, more drift and slippery carpet.
+
+**Check it:** `faults.frictionCoefficientMu()` returns `1.15`.
+
+**If it does not work:** To change one value, call `new SensorFaultConfig(...)` with all ten numbers.
 {% endstep %}
 
 {% step %}
-### Simulate QuestNav 120 Hz VIO drift and 3D LiDAR raycasts
+### Simulate a QuestNav headset
 
-`QuestNavSim` adds bounded random-walk drift, 5 to 10 ms latency, and tracking-loss flags on top of your ground-truth robot pose. `Lidar3dSim` raycasts against `FieldObstacle3d` geometry with configurable Gaussian range noise.
+QuestNav uses a VR headset to find the position of the robot. It drifts slowly and can lose tracking.
 
 ```java
-// Fragment: step QuestNavSim and Lidar3dSim from ground-truth pose
-import java.util.List;
-import org.wpilib.math.geometry.Pose3d;
-import yacsim.core.ballistics.FieldObstacle3d;
-import yacsim.core.sensors.Lidar3dSim;
-import yacsim.core.sensors.QuestNavSim;
-import yacsim.core.sensors.SensorFaultConfig;
+QuestNavSim quest = new QuestNavSim(faults);
 
-QuestNavSim questSim = new QuestNavSim(SensorFaultConfig.realistic2027(), 2027L);
-Lidar3dSim lidarSim = new Lidar3dSim(SensorFaultConfig.realistic2027(), 2027L);
-
-Pose3d truthPose = new Pose3d();
-var questSample = questSim.sample(truthPose, 0.02);
-var lidarHits = lidarSim.scan(truthPose, List.<FieldObstacle3d>of(), 0.02);
+Optional<VioSample> sample = quest.step(timeSeconds, truePose);
+sample
+    .filter(VioSample::trackingValid)
+    .ifPresent(s -> addVisionPose(s.estimatedPose3d(), s.captureTimestampSec()));
 ```
 
-**Check it:** Verify `questSample` tracks close to `truthPose` when tracking is active, and diverges smoothly when you inject a blackout or high drift.
+`addVisionPose` stands for your own method that updates the pose estimator. Call `step` once per loop.
+
+To simulate a blackout of one second, call `quest.injectTrackingLoss(timeSeconds, 1.0)`.
+
+**Check it:** During the blackout, `trackingValid()` is `false`. Your robot keeps driving on odometry.
+
+**If it does not work:** The first call returns an empty `Optional`. That is correct, because the headset has a delay.
 {% endstep %}
 
 {% step %}
-### Decouple wheel odometry from ground truth with `FrictionCircleSlipModel`
+### Simulate a LiDAR
 
-`FrictionCircleSlipModel` clamps commanded chassis acceleration to the circular carpet friction limit (`mu * g`) and integrates truth vs. odometry displacement with trapezoidal integration so wheel slip causes realistic odometry drift.
+A LiDAR measures distances with a laser. This model gets a list of things to find, such as other robots. It returns the ones that it can see.
 
 ```java
-// Fragment: step friction-circle wheel slip in simulationPeriodic()
-import yacsim.core.sensors.FrictionCircleSlipModel;
+Lidar3dSim lidar =
+    new Lidar3dSim(
+        faults,
+        List.of(
+            FieldObstacle3d.axisAlignedObstacle(
+                "wall", new BoundingBox3d(4.0, -1.0, 0.0, 4.2, 1.0, 2.0))));
 
-FrictionCircleSlipModel slipModel = new FrictionCircleSlipModel(1.1, 0.02);
-var step = slipModel.step(0.02, 4.5, 0.0, 0.0);
+Optional<List<LidarCluster>> clusters =
+    lidar.scan(
+        timeSeconds,
+        truePose,
+        List.of(new Translation3d(3.0, 0.0, 0.3), new Translation3d(6.0, 0.0, 0.3)));
 ```
 
-**Check it:** Compare `step.truthPose2d()` against `step.odometryPose2d()` under a high-acceleration command above `mu * g`. Confirm the two poses diverge under slip and stay matched under gentle acceleration.
+**Check it:** Put the robot at the origin. The scan finds the target at 3 m. The one at 6 m is missing, because the wall hides it.
+
+**If it does not work:** Most calls return an empty `Optional`. The LiDAR scans only five or six times per second, so keep the last result.
+{% endstep %}
+
+{% step %}
+### Simulate slipping wheels
+
+When you speed up faster than the carpet allows, the wheels turn further than the robot moves:
+
+```java
+FrictionCircleSlipModel slip = new FrictionCircleSlipModel(faults, startPose);
+
+SlipStepResult result = slip.step(0.02, fieldVx, fieldVy, omega);
+Pose2d realPose = result.truthPose2d();
+Pose2d odometryPose = result.wheelOdometryPose2d();
+```
+
+Pass the speeds you ask for: field-relative, in m/s and rad/s. The first number is the length of the loop in seconds.
+
+**Check it:** Speed up to 4.5 m/s at 30 m/s/s and drive for one second. The odometry is then about 0.6 m ahead of the robot. At 4 m/s/s, the two stay within a few centimeters.
+
+**If it does not work:** If the poses never separate, you accelerate too gently. With `realistic2027()`, wheels slip above about 11 m/s/s.
 {% endstep %}
 {% endstepper %}
 
-## If it did not work
-
-- **Simulated camera AprilTags are missing:** YACS intentionally delegates AprilTag camera simulation to `YALL` (`yall.sim.VisionSim` + `CameraModel`). Combine `YALL` for cameras with `yacsim.core.sensors` for QuestNav, LiDAR, and wheel slip.
-- **Simulation results vary between CI runs:** Always pass a fixed seed (`2027L`) into `QuestNavSim` and `Lidar3dSim` so JUnit 5 replay tests stay bit-exact.
+Create each model once, and not in every loop. A new model starts again without drift.

@@ -16,12 +16,12 @@ import yacsim.core.yams.MotionAxis;
  * Immutable mass, center of mass, and principal moments of inertia for a CAD component, with
  * parallel-axis theorem helpers for seeding YAMS physics simulations.
  *
- * @param volumeCubicMeters Volume in m³.
+ * @param volumeCubicMeters Volume in m^3.
  * @param massKilograms Mass in kg.
  * @param centerOfMassMeters Center of mass in meters.
- * @param ixxKgM2 Moment of inertia about X through center of mass in kg·m².
- * @param iyyKgM2 Moment of inertia about Y through center of mass in kg·m².
- * @param izzKgM2 Moment of inertia about Z through center of mass in kg·m².
+ * @param ixxKgM2 Moment of inertia about X through center of mass in kg*m^2.
+ * @param iyyKgM2 Moment of inertia about Y through center of mass in kg*m^2.
+ * @param izzKgM2 Moment of inertia about Z through center of mass in kg*m^2.
  */
 public record CadMassProperties(
     double volumeCubicMeters,
@@ -67,7 +67,7 @@ public record CadMassProperties(
    * @param pivotMeters Pivot coordinates in the same local frame as {@link #centerOfMassMeters()}.
    * @param rotationAxis Axis of rotation ({@link MotionAxis#X}, {@link MotionAxis#Y}, or {@link
    *     MotionAxis#Z}).
-   * @return Moment of inertia about the pivot in kg·m².
+   * @return Moment of inertia about the pivot in kg*m^2.
    */
   public double momentOfInertiaAboutPivotKgM2(
       Translation3d pivotMeters, MotionAxis rotationAxis) {
@@ -101,7 +101,7 @@ public record CadMassProperties(
    * Computes uniform-density rectangular prism mass properties from a bounding box.
    *
    * @param box Local bounding box in meters.
-   * @param densityKgPerM3 Material density in kg/m³.
+   * @param densityKgPerM3 Material density in kg/m^3.
    * @return Estimated {@link CadMassProperties}.
    */
   public static CadMassProperties fromBoundingBox(BoundingBox3d box, double densityKgPerM3) {

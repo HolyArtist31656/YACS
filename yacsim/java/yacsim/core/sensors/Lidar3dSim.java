@@ -17,7 +17,7 @@ import yacsim.core.physics.ObbCollisionDetector;
 
 /**
  * 360-degree 3D LiDAR cluster simulator (Unitree 4D LiDAR L2 at 5.55 Hz or Livox Mid-360 at 10 Hz)
- * with self-chassis footprint masking, ±2 cm Gaussian range noise, and line-of-sight occlusion
+ * with self-chassis footprint masking, +/- 2 cm Gaussian range noise, and line-of-sight occlusion
  * against static {@link FieldObstacle3d} OBBs loaded from {@code yacsim-field.json}.
  */
 public final class Lidar3dSim {

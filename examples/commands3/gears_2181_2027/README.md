@@ -1,20 +1,24 @@
-# FRC Team 2181 (GEARS) — 2027 Commands v3 + YAMS + YACSim Example
+# GEARS robot with REV motors
 
-Full port of [FRCteam2181/2026-Comp-Code](https://github.com/FRCteam2181/2026-Comp-Code) (`main` branch) to **WPILib 2027 Commands v3**, **REVLib 2027**, **YAMS 2027**, and **YACSim (`v2027.2.0-alpha1`)**, designed to plug straight into Team 2181's Onshape CAD assembly via `yacsim-robot.json`.
+A port of the 2026 code of FRC Team 2181 GEARS ([original code](https://github.com/FRCteam2181/2026-Comp-Code)). It uses Commands v3, REVLib 2027, YAMS and YACS.
 
-## Ported Team 2181 Mechanisms
+The 3D models are simple placeholders, so the example runs right away. They are not the real robot.
 
-| Mechanism | YAMS Type | Hardware (from `2026-Comp-Code`) | CAD / AdvantageScope Binding |
-| :--- | :--- | :--- | :--- |
-| **`IntakeArmMechanism`** | `Arm` | SPARK MAX `14` (leader) + `13` (inverted follower), 2× NEO, `1:1`, `40 A`, `BRAKE` | `model_0.glb` (`IntakeArm`) |
-| **`TurretMechanism`** | `Pivot` | SPARK Flex `16`, NEO Vortex, `4:1 × 10:1` (`40:1`), `40 A`, `BRAKE`, MOI `0.2 kg·m²` | `model_1.glb` (`Turret`) |
-| **`ClimberMechanism`** | `Elevator` | SPARK MAX `18`, NEO, `40 A`, `BRAKE` | `model_2.glb` (`Climber`) |
-| **`ShooterMechanism`** | `FlyWheel` | SPARK MAX `9` (leader) + `10` (inverted follower), 2× NEO, `1:1`, `4 in` dia, `COAST` | `model_3.glb` (auto-mounted on `Turret`!) |
-| **`SpindexerMechanism`** | `FlyWheel` | SPARK MAX `11`, NEO, `9:1`, `60 A`, `BRAKE`, `4 in` dia | `model_4.glb` (Z-axis spinner) |
-| **`TopIntakeMechanism`** | `FlyWheel` | SPARK Flex `12`, NEO, `5:1`, `60 A`, `COAST`, `4 in` dia | `model_5.glb` (auto-mounted on `IntakeArm`!) |
-| **`InputMechanism`** | `FlyWheel` | SPARK Flex `15`, NEO, `1:1`, `40 A`, `BRAKE`, `4 in` dia | `model_6.glb` (feeder roller) |
+## Mechanisms
 
-## Quick Start (Windows PowerShell)
+- **Intake arm**: SPARK MAX 14 and 13, two NEO motors.
+- **Turret**: SPARK Flex 16, one NEO Vortex, 40:1.
+- **Climber**: SPARK MAX 18, one NEO, 25:1.
+- **Shooter**: SPARK MAX 9 and 10, two NEO motors. It rides on the turret.
+- **Spindexer**: SPARK MAX 11, one NEO, 9:1.
+- **Top intake**: SPARK Flex 12, one NEO, 5:1. It rides on the intake arm.
+- **Input**: SPARK Flex 15, one NEO, 1:1.
+
+The numbers after the controller are CAN IDs.
+
+## Run it
+
+In PowerShell, from the main folder of the repository:
 
 ```powershell
 cd examples\commands3\gears_2181_2027
@@ -22,13 +26,17 @@ cd examples\commands3\gears_2181_2027
 .\gradlew run --refresh-dependencies "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
 ```
 
-## Plugging In Team 2181's Real Onshape CAD
+Build the library first, as described in [the list of examples](../../README.md#before-the-first-run).
 
-This example ships with lightweight starter placeholder `.glb` meshes so it runs in AdvantageScope immediately. To replace them with Team 2181's actual Onshape assembly with **zero Java changes**:
+## Use the real CAD model
+
+Export the Onshape assembly into the same folder. If the joints have the same names, the Java code stays as it is:
 
 ```powershell
 python ..\..\..\tools\onshape-exporter\yacsim_onshape_exporter.py `
-  --url "<TEAM_2181_ONSHAPE_ASSEMBLY_URL>" `
+  --url "<link to the Onshape assembly>" `
   --robot-name GEARS_2181 `
   --out src\main\deploy\yacsim\gears2181
 ```
+
+[How do I export my robot from Onshape?](../../../docs/documentation/how-to/export-onshape-and-cameras.md) explains the keys you need and how to name the joints.

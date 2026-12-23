@@ -1,71 +1,91 @@
-# How do I calibrate 3D ballistics with holdout validation and verify .wpilog replay?
+---
+description: Find the drag and spin values of your game piece from measured shots.
+icon: bullseye
+---
 
-Use this guide to fit empirical shooter drag and spin-decay coefficients from test shots, publish throttled 3D arcs to AdvantageScope, and verify bit-exact `.wpilog` replay in CI.
+# How do I match the ball simulation to real shots?
+
+Old and new game pieces fly differently, and so do balls from two shooters. `BallisticCalibrationFitter` compares measured shots with the simulation. It then finds the drag and spin values that fit best.
 
 ## Before you start
 
-This guide assumes you already have a working `ProjectilePhysicsSim` (see [How do I simulate 3D ballistics and tune drag?](simulate-3d-ballistics-and-tune-drag.md)).
-
-## Calibrate and verify replay
+You need a working shooter, a tape measure and a phone that records slow motion. Plan for 12 shots or more. Two are the minimum for the code, but too few for a useful result.
 
 {% stepper %}
 {% step %}
-### Enable high-fidelity RK4 aerodynamics with `AerodynamicCorrectionConfig`
+### Measure the shots
 
-For light hollow FRC game pieces, buoyancy, sphere added mass, and exponential spin decay shift long-range landing distance by roughly 5 percent. Enable them with `AerodynamicCorrectionConfig.frcFuelHighFidelity()`.
+Shoot with different speeds and hood angles. Write down five values for each shot:
 
-```java
-// Fragment: configure high-fidelity RK4 ballistics (package first.robot.ballistics)
-import yacsim.core.ballistics.AerodynamicCorrectionConfig;
-import yacsim.core.ballistics.ProjectilePhysicsSim;
+* **Speed**: How fast the ball leaves the shooter, in m/s. Measure it in the video, because the wheel is faster than the ball.
+* **Hood angle**: The launch angle above the floor.
+* **Backspin**: In rad/s. Count the turns of the ball in the video.
+* **Distance**: From the shooter to the point where the ball falls to the goal height.
+* **Entry angle**: How steeply the ball comes down there.
 
-ProjectilePhysicsSim sim =
-    new ProjectilePhysicsSim()
-        .withAerodynamicCorrections(AerodynamicCorrectionConfig.frcFuelHighFidelity());
-```
+**Check it:** Your list has short and long shots, and flat and steep ones.
 
-**Check it:** Run two launches at `dt = 0.002 s` and `dt = 0.001 s` and confirm landing range converges within `1 cm`.
+**If it does not work:** If the same shot lands in very different places, fix the shooter first. No simulation can match it.
 {% endstep %}
 
 {% step %}
-### Fit empirical drag and Magnus coefficients with 25% holdout validation
+### Fit the values
 
-`BallisticCalibrationFitter` splits measured test shots into 75% training and 25% holdout validation sets, returning `Double.NaN` for validation RMSE whenever `valCount == 0` so under-sampled datasets never report a misleading `0.0 m` error.
+Write the numbers into a small program or test:
 
 ```java
-// Fragment: calibrate against logged range and entry-angle observations
-import java.util.List;
-import yacsim.core.ballistics.BallisticCalibrationFitter;
-import yacsim.core.ballistics.ProjectileSpec;
+List<CalibrationShot> shots = new ArrayList<>();
+// speed, hood angle, backspin, distance, entry angle, weight
+shots.add(new CalibrationShot(8.0, Math.toRadians(55.0), 60.0, 4.12, Math.toRadians(43.0), 1.0));
+// Add one line for each of your shots.
 
-var fit =
+CalibrationResult result =
     BallisticCalibrationFitter.fit(
         ProjectileSpec.frcFuel2026(),
-        List.of(/* add 12 to 20 empirical ShotObservation records */));
+        AerodynamicCorrectionConfig.disabled(),
+        0.65, // height of the shooter in meters
+        1.83, // height of the goal in meters
+        shots,
+        0.25, // keep 25% of the shots for the check
+        2027L); // seed, so that every run picks the same shots
 ```
 
-**Check it:** Collect at least 12 varied-hood shots so `valCount >= 3`, and verify both training RMSE and holdout validation RMSE stay under `0.10 m`.
+Use a weight below `1.0` for a shot that you measured badly.
+
+**Check it:** Print `result.fittedSpec()`. The drag coefficient is between about 0.3 and 0.8.
+
+**If it does not work:** `IllegalArgumentException` means that there are fewer than two shots, or that one value makes no sense. Angles are in radians.
 {% endstep %}
 
 {% step %}
-### Verify `.wpilog` binary replay with `DataLogReader` in CI
+### Check the result
 
-Pure-Java vendordep tests do not load native `DataLogJNI`, while WPILib's `DataLogReader(ByteBuffer)` is pure Java. Record golden shot outputs into a `.wpilog` buffer and assert `0.0 m` drift and monotonic timestamps on every pull request.
+The fitter hides some shots from itself and predicts them afterwards. This tells you whether the result also works for new shots.
 
 ```java
-// Fragment: verify DataLogReader binary replay parity in JUnit 5
-import org.wpilib.datalog.DataLogReader;
-import org.wpilib.datalog.DataLogRecord;
-
-// Feed a WPILOG v1.0 ByteBuffer or recorded file into DataLogReader
-// Confirm reader.isValid(), monotonic rec.getTimestamp(), and 0.0 m delta on rec.getDouble().
+System.out.println("Error on known shots: " + result.trainRangeRmseMeters());
+System.out.println("Error on hidden shots: " + result.validationRangeRmseMeters());
 ```
 
-**Check it:** Run `./gradlew test --tests yacsim.core.YacsimWpilogReplayGateTest` inside `vendordep/` and confirm all replay assertions pass.
+Both numbers are typical errors in meters.
+
+**Check it:** Both errors are small compared with your goal, such as 0.10 m, and close to each other.
+
+**If it does not work:**
+
+* **The second error is much larger**: You have too few shots, or some were measured badly.
+* **The second error is `NaN`**: No shot was hidden. Add more shots.
+{% endstep %}
+
+{% step %}
+### Use the values
+
+`result.fittedSpec()` is a normal `ProjectileSpec`. Copy its numbers into your robot code, and use them in [your shot simulation](simulate-3d-ballistics-and-tune-drag.md).
+
+**Check it:** Simulate one of your shots. The distance matches the tape measure.
+
+**If it does not work:** Check the height of the shooter. Measure it where the ball leaves the last wheel.
 {% endstep %}
 {% endstepper %}
 
-## If it did not work
-
-- **Holdout validation RMSE returns `Double.NaN`:** Provide at least 4 empirical shots so the 25% holdout split has at least one validation sample.
-- **`DataLogWriter` throws `UnsatisfiedLinkError` in unit tests:** `DataLogWriter` calls native `DataLogJNI`; use `DataLogReader(ByteBuffer)` in pure-Java library tests, or enable WPILib desktop JNI in full robot projects.
+Measure again when you change wheels, or when a competition brings new game pieces.

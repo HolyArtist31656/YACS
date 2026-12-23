@@ -33,7 +33,7 @@
             "offlineFileName": "CommandsV3.json"
         },
         {
-            "uuid": "a1051e86-a979-4880-a28b-a0d5362d1d97",
+            "uuid": "9eadd383-6bdc-4107-957a-b50cd3146f17",
             "errorMessage": "YACSim requires YAMS for Commands v3 (yams_commands3.json).",
             "offlineFileName": "yams_commands3.json"
         }

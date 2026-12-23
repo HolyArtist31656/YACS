@@ -40,7 +40,7 @@ public final class CadComponentConfig {
   public CadComponentConfig withPoseSupplier(Supplier<Pose3d> s) { this.poseSupplier = Objects.requireNonNull(s); return this; }
   /**
    * Declares the logical parent component name (for example {@code "Chassis"}). Direct
-   * parent–child pairs are excluded from OBB self-collision checks.
+   * parent-child pairs are excluded from OBB self-collision checks.
    *
    * @param p Parent component name, or {@code null} for no parent.
    * @return This config for chaining.

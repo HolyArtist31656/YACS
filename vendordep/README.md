@@ -1,21 +1,29 @@
-# YACSim Vendordep Project (Commands v3 Only)
+# YACS library project
 
-Open **this `vendordep/` directory** in **WPILib 2027 VS Code** to build, test, format, and publish YACSim locally.
+This folder builds the YACS vendordep. If you only want to use YACS, read [Install YACS](../docs/documentation/tutorials/install-yacs.md) instead.
 
-## Common Commands
+The Java code is in [`yacsim/java`](../yacsim/java), and its tests are in `src/test`.
 
-```powershell
-# Format, build, run all 67 JUnit 5 tests, and generate Javadoc
-.\gradlew spotlessApply build test javadoc "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
+## Build it
 
-# Publish local Maven artifacts (build/maven/releases) and yacsim_commands3.json
-.\gradlew publish generateVendordepJson "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
+Open this folder in the VS Code that came with WPILib 2027, or use a terminal. You need Java 25.
+
+```sh
+# Format the code, build it, run every test and create the Javadoc
+sh ./gradlew spotlessApply build test javadoc
+
+# Write the library to build/maven/releases and the vendordep to build/vendordeps
+sh ./gradlew publish generateVendordepJson
 ```
 
-## Public Distribution
+On Windows, use `.\gradlew` in place of `sh ./gradlew`. If Gradle does not find Java 25, add the Java folder of WPILib:
 
-- **Online Vendordep JSON**: `https://holyartist31656.github.io/YACS/vendordeps/yacsim_commands3.json`
-- **Maven Repository**: `https://holyartist31656.github.io/YACS/maven/releases/`
-- **Hosted Javadoc**: `https://holyartist31656.github.io/YACS/javadoc/`
+```powershell
+.\gradlew build "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
+```
 
-**Current Release:** `v2027.6.5-alpha1` (67 JUnit 5 tests across 9 test classes).
+## Where releases go
+
+- **Vendordep**: `https://holyartist31656.github.io/YACS/vendordeps/yacsim_commands3.json`
+- **Maven repository**: `https://holyartist31656.github.io/YACS/maven/releases/`
+- **Javadoc**: [holyartist31656.github.io/YACS/javadoc](https://holyartist31656.github.io/YACS/javadoc/)

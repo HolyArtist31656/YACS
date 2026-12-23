@@ -1,34 +1,43 @@
-# YACSim Onshape Exporter (`tools/onshape-exporter/`)
+# Onshape robot exporter
 
-Zero-dependency Python 3 CLI (standard library only — **no `pip install` required**) that pulls assembly definitions, mates, exact mass/inertia tensors, bounding boxes, and glTF/GLB meshes from Onshape's REST API v6 into a ready-to-run `yacsim-robot.json` manifest.
+This script reads a robot from Onshape and writes the files that YACS loads. For a guide with every step, read [How do I export my robot from Onshape?](../../docs/documentation/how-to/export-onshape-and-cameras.md)
 
-> **Prerequisites**: Requires **Python 3.10+** (no `pip` packages needed) and an **Onshape API Access Key + Secret Key**. See [`docs/ONSHAPE_EXPORTER_GUIDE.md`](../../docs/ONSHAPE_EXPORTER_GUIDE.md) for step-by-step Python installation and Onshape API key setup.
+You need Python 3.10 or newer. There is nothing to install with `pip`.
 
-## 1. Export Live From Onshape
+## Export a robot
 
-Set your Onshape API keys (from **My Account → Developer → API Keys**):
+Create an API key pair in Onshape, and give it to the script. In PowerShell:
 
 ```powershell
-$env:ONSHAPE_ACCESS_KEY = "<your-access-key>"
-$env:ONSHAPE_SECRET_KEY = "<your-secret-key>"
+$env:ONSHAPE_ACCESS_KEY = "<your access key>"
+$env:ONSHAPE_SECRET_KEY = "<your secret key>"
 
 python tools/onshape-exporter/yacsim_onshape_exporter.py `
-  --url "https://cad.onshape.com/documents/2da573df9d139d7a1e0f08a8/w/5266e52966df9f56fcb472f0/e/15a6a42133f059b818ad5264" `
-  --robot-name Darwin `
-  --out examples/commands3/darwin_6328_manifest_2027/src/main/deploy/yacsim/darwin_onshape
+  --url "<link to the Onshape assembly>" `
+  --robot-name MyRobot `
+  --out src/main/deploy/yacsim
 ```
 
-## 2. Offline 3D Spinning Roller Mesh Augmentation (No API Keys Needed)
+Keep the keys secret. Do not put them in a file that you share or commit.
 
-If you already have an AdvantageScope `.glb` assembly where rollers are merged into the chassis or intake meshes (like 6328's `Robot_Darwin`), generate high-contrast, color-striped 3D spinning roller `.glb` meshes for every `continuous` joint in your `yacsim-robot.json`:
+**Useful options**
+
+- **`--list-mates`**: Only prints the joints it finds.
+- **`--rename Revolute_1=Turret:revolute`**: Gives a joint a better name and type.
+- **`--only-named`**: Skips joints that still have a default name.
+- **`--resolution fine`**: More detail in the models. The default is `coarse`.
+- **`--help`**: Lists every option.
+
+## Add striped rollers
+
+This works without Onshape keys. It creates a striped model for every roller in an existing `yacsim-robot.json`, so you can see it turn:
 
 ```powershell
-python tools/onshape-exporter/yacsim_onshape_exporter.py `
-  --augment-rollers examples/commands3/darwin_6328_manifest_2027/src/main/deploy/yacsim/darwin/yacsim-robot.json
+python tools/onshape-exporter/yacsim_onshape_exporter.py --augment-rollers src/main/deploy/yacsim/yacsim-robot.json
 ```
 
-## 3. Run Exporter Unit Tests
+## Run the tests
 
-```powershell
-python -m unittest discover -s tools/onshape-exporter -p "test_*.py" -v
+```sh
+python3 -m unittest discover -s tools/onshape-exporter -p "test_*.py"
 ```

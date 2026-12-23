@@ -25,7 +25,7 @@ import yacsim.core.cad.MeshMetadata;
 
 /**
  * Pose-supplier composition helpers for bridging YAMS mechanism kinematics (angles, linear
- * distances, and parent–child chains) to YACSim articulated CAD components without depending on a
+ * distances, and parent-child chains) to YACSim articulated CAD components without depending on a
  * specific WPILib command framework.
  */
 public final class YamsMechanismBridge {
@@ -205,12 +205,12 @@ public final class YamsMechanismBridge {
 
   /**
    * Estimates a rotational CAD component's moment of inertia about {@code pivotMeters} along {@code
-   * rotationAxis} in kg·m² using the parallel-axis theorem.
+   * rotationAxis} in kg*m^2 using the parallel-axis theorem.
    *
    * @param metadata Parsed {@link MeshMetadata} for the arm/hood/turret mesh.
    * @param pivotMeters Pivot coordinates in the mesh's local frame in meters.
    * @param rotationAxis Axis of rotation.
-   * @return Moment of inertia in kg·m².
+   * @return Moment of inertia in kg*m^2.
    */
   public static double estimateArmMoiKgM2(
       MeshMetadata metadata, Translation3d pivotMeters, MotionAxis rotationAxis) {

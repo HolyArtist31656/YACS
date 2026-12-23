@@ -5,16 +5,17 @@ package yacsim.core.ballistics;
 
 /**
  * Optional high-fidelity aerodynamic corrections for {@link ProjectilePhysicsSim} RK4 integration
- * targeting lightweight hollow FRC projectiles (such as 2026 REBUILT foam Fuel).
+ * targeting lightweight FRC projectiles (such as 2026 REBUILT foam Fuel).
  *
- * <p>Models three second-order physical effects that contribute roughly 5% range and entry-angle
- * error on lightweight spheres when omitted:
+ * <p>Models three small physical effects plus a finer integration step. For {@link
+ * ProjectileSpec#frcFuel2026()} shots at 8 to 14 m/s and 55 degrees, all of them together lengthen
+ * the range by about 0.7% to 2%:
  *
  * <ul>
- *   <li><b>Air buoyancy:</b> upward Archimedes force {@code rho_air * (4/3 * pi * r^3) * g} (~3.3%
- *       weight reduction for hollow foam Fuel).
+ *   <li><b>Air buoyancy:</b> upward Archimedes force {@code rho_air * (4/3 * pi * r^3) * g} (about
+ *       1.0% of the weight of a 0.22 kg Fuel).
  *   <li><b>Added mass:</b> fluid inertia accelerated with the sphere {@code m_eff = m + C_m *
- *       rho_air * V} ({@code C_m = 0.5} for a sphere, ~1.7% effective inertia increase).
+ *       rho_air * V} ({@code C_m = 0.5} for a sphere, about 0.5% more inertia for Fuel).
  *   <li><b>Aerodynamic spin decay:</b> exponential angular spin damping {@code omega(t + dt) =
  *       omega(t) * exp(-lambda * dt)} reducing late-flight Magnus lift.
  *   <li><b>Fine RK4 sub-stepping:</b> internal sub-step ceiling (default {@code 0.001 s}) for high
