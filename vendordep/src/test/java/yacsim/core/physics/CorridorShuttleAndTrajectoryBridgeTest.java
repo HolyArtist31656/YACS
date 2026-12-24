@@ -16,7 +16,9 @@ class CorridorShuttleAndTrajectoryBridgeTest {
 
   @Test
   void shuttleSelectsNearestNorthOrSouthTrenchCorridorAndSpawnsArc() {
-    GamePieceArenaPhysicsSim arena = new GamePieceArenaPhysicsSim();
+    GamePieceArenaPhysicsSim arena =
+        new GamePieceArenaPhysicsSim(
+            ArenaGamePiecePhysicsConfig.builder().fieldOrigin(FieldOrigin.BLUE).build());
     var southTrench = new CorridorShuttlePlanner.CorridorLandingZone(2.35, 3.55, 0.70, 1.35);
     var northTrench = new CorridorShuttlePlanner.CorridorLandingZone(2.35, 3.55, 6.85, 7.50);
     List<CorridorShuttlePlanner.CorridorLandingZone> corridors = List.of(southTrench, northTrench);

@@ -21,6 +21,7 @@ import yacsim.core.cad.CadAssetConfig;
 import yacsim.core.model.CadRobotConfig;
 import yacsim.core.model.CadRobotSimulator;
 import yacsim.core.physics.BoundingBox3d;
+import yacsim.core.physics.FieldOrigin;
 
 class BallisticsAndTelemetryTest {
   private static final String UNIT_CUBE_STL =
@@ -152,7 +153,13 @@ class BallisticsAndTelemetryTest {
     assertEquals(2, loaded.size());
     assertFalse(loaded.get(0).scoringTarget());
     assertTrue(loaded.get(1).scoringTarget());
-    assertEquals(4.2, loaded.get(1).localBounds().minX(), 1e-6);
+    // A file without a fieldOrigin is measured from the blue corner of a 16.54 m by 8.21 m field.
+    assertEquals(8.27 - 5.0, loaded.get(1).localBounds().minX(), 1e-6);
+    assertEquals(8.27 - 4.2, loaded.get(1).localBounds().maxX(), 1e-6);
+    assertEquals(4.105 - 4.5, loaded.get(1).localBounds().minY(), 1e-6);
+
+    List<FieldObstacle3d> blue = FieldObstacle3d.loadFieldManifest(p, FieldOrigin.BLUE);
+    assertEquals(4.2, blue.get(1).localBounds().minX(), 1e-6);
   }
 
   @Test

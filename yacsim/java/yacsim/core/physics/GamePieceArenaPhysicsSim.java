@@ -19,6 +19,9 @@ import org.wpilib.math.geometry.Translation3d;
  * rolling friction, perimeter/obstacle bounces, elastic 3D ball-to-ball scattering, robot-bumper
  * bumping with front-intake exemption, directional wide-roller multi-piece intake, 3D parabolic
  * shuttling arcs, and timed chute return queues.
+ *
+ * <p>All positions and velocities use {@link ArenaGamePiecePhysicsConfig#fieldOrigin()}, also those
+ * of robots and obstacles. The default is {@link FieldOrigin#CENTER_RED}.
  */
 public final class GamePieceArenaPhysicsSim {
 
@@ -182,6 +185,10 @@ public final class GamePieceArenaPhysicsSim {
     int substeps = config.substepsPerTick();
     double subDt = dtSec / substeps;
     double r = config.radiusMeters();
+    double minX = config.fieldOrigin().minWall(config.fieldLengthMeters()) + r;
+    double maxX = config.fieldOrigin().maxWall(config.fieldLengthMeters()) - r;
+    double minY = config.fieldOrigin().minWall(config.fieldWidthMeters()) + r;
+    double maxY = config.fieldOrigin().maxWall(config.fieldWidthMeters()) - r;
     double minBallDist = 2.0 * r;
     double minBallDistSq = minBallDist * minBallDist;
     int count = pieces.size();
@@ -230,21 +237,21 @@ public final class GamePieceArenaPhysicsSim {
           }
         }
 
-        if (b.x < r) {
-          b.x = r;
+        if (b.x < minX) {
+          b.x = minX;
           b.vx = Math.abs(b.vx) * config.wallRestitution();
           bounceCount++;
-        } else if (b.x > config.fieldLengthMeters() - r) {
-          b.x = config.fieldLengthMeters() - r;
+        } else if (b.x > maxX) {
+          b.x = maxX;
           b.vx = -Math.abs(b.vx) * config.wallRestitution();
           bounceCount++;
         }
-        if (b.y < r) {
-          b.y = r;
+        if (b.y < minY) {
+          b.y = minY;
           b.vy = Math.abs(b.vy) * config.wallRestitution();
           bounceCount++;
-        } else if (b.y > config.fieldWidthMeters() - r) {
-          b.y = config.fieldWidthMeters() - r;
+        } else if (b.y > maxY) {
+          b.y = maxY;
           b.vy = -Math.abs(b.vy) * config.wallRestitution();
           bounceCount++;
         }

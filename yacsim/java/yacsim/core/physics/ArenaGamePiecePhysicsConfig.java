@@ -3,9 +3,14 @@
 
 package yacsim.core.physics;
 
+import java.util.Objects;
+
 /**
  * Immutable physics parameters for {@link GamePieceArenaPhysicsSim}. Defaults to 2026 REBUILT foam
  * FUEL behavior and supports per-field builder overrides for any season's game piece.
+ *
+ * <p>The walls follow {@link #fieldOrigin()}: they are at plus and minus half of the field size, or
+ * at zero and the full field size for {@link FieldOrigin#BLUE}.
  */
 public record ArenaGamePiecePhysicsConfig(
     double radiusMeters,
@@ -18,7 +23,8 @@ public record ArenaGamePiecePhysicsConfig(
     double chuteDelaySec,
     int substepsPerTick,
     double fieldLengthMeters,
-    double fieldWidthMeters) {
+    double fieldWidthMeters,
+    FieldOrigin fieldOrigin) {
 
   public static final double DEFAULT_RADIUS_METERS = 0.075;
   public static final double DEFAULT_GRAVITY_MPS2 = 9.81;
@@ -66,6 +72,35 @@ public record ArenaGamePiecePhysicsConfig(
     if (!Double.isFinite(fieldWidthMeters) || fieldWidthMeters <= 0.0) {
       throw new IllegalArgumentException("fieldWidthMeters must be positive");
     }
+    Objects.requireNonNull(fieldOrigin, "fieldOrigin must not be null");
+  }
+
+  /** Creates a config with the default origin, {@link FieldOrigin#CENTER_RED}. */
+  public ArenaGamePiecePhysicsConfig(
+      double radiusMeters,
+      double gravityMps2,
+      double floorRestitution,
+      double wallRestitution,
+      double ballRestitution,
+      double rollingFrictionMps2,
+      double airDragPerSec,
+      double chuteDelaySec,
+      int substepsPerTick,
+      double fieldLengthMeters,
+      double fieldWidthMeters) {
+    this(
+        radiusMeters,
+        gravityMps2,
+        floorRestitution,
+        wallRestitution,
+        ballRestitution,
+        rollingFrictionMps2,
+        airDragPerSec,
+        chuteDelaySec,
+        substepsPerTick,
+        fieldLengthMeters,
+        fieldWidthMeters,
+        FieldOrigin.CENTER_RED);
   }
 
   public static ArenaGamePiecePhysicsConfig defaults() {
@@ -88,7 +123,8 @@ public record ArenaGamePiecePhysicsConfig(
         .chuteDelaySec(chuteDelaySec)
         .substepsPerTick(substepsPerTick)
         .fieldLengthMeters(fieldLengthMeters)
-        .fieldWidthMeters(fieldWidthMeters);
+        .fieldWidthMeters(fieldWidthMeters)
+        .fieldOrigin(fieldOrigin);
   }
 
   public static final class Builder {
@@ -103,6 +139,7 @@ public record ArenaGamePiecePhysicsConfig(
     private int substepsPerTick = DEFAULT_SUBSTEPS_PER_TICK;
     private double fieldLengthMeters = DEFAULT_FIELD_LENGTH_METERS;
     private double fieldWidthMeters = DEFAULT_FIELD_WIDTH_METERS;
+    private FieldOrigin fieldOrigin = FieldOrigin.CENTER_RED;
 
     private Builder() {}
 
@@ -161,6 +198,15 @@ public record ArenaGamePiecePhysicsConfig(
       return this;
     }
 
+    /**
+     * Sets the origin of all field positions. The default is {@link FieldOrigin#CENTER_RED}. Use
+     * {@link FieldOrigin#BLUE} for positions measured from the blue corner, as in 2026.
+     */
+    public Builder fieldOrigin(FieldOrigin v) {
+      this.fieldOrigin = v;
+      return this;
+    }
+
     public ArenaGamePiecePhysicsConfig build() {
       return new ArenaGamePiecePhysicsConfig(
           radiusMeters,
@@ -173,7 +219,8 @@ public record ArenaGamePiecePhysicsConfig(
           chuteDelaySec,
           substepsPerTick,
           fieldLengthMeters,
-          fieldWidthMeters);
+          fieldWidthMeters,
+          fieldOrigin);
     }
   }
 }

@@ -11,6 +11,7 @@ import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation3d;
 import yacsim.core.physics.BoundingBox3d;
+import yacsim.core.physics.FieldOrigin;
 import yacsim.core.physics.ObbCollisionDetector;
 
 /**
@@ -22,6 +23,10 @@ import yacsim.core.physics.ObbCollisionDetector;
  * <p>Designed to pair directly with YAECE's Shoot-on-the-Move (SOTM) solver, {@link
  * BallisticCalibrationFitter}, and {@link TrajectoryArcPublisher} for live AdvantageScope 3D Field
  * visualization.
+ *
+ * <p>The simulator has no walls of its own and works with any {@link FieldOrigin}. Launch
+ * positions, velocities, spins and obstacles only have to use the same one. {@link
+ * FieldObstacle3d#loadFieldManifest(java.nio.file.Path)} returns {@link FieldOrigin#CENTER_RED}.
  */
 public final class ProjectilePhysicsSim {
   private static final int DEFAULT_MAX_ACTIVE = 32;
