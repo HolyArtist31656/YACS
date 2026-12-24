@@ -1,6 +1,6 @@
 # Agent Instructions (YACSim / YACS)
 
-Yet Another CAD Simulator (`HolyArtist31656/YACS`): Java 25, WPILib `2027.0.0-alpha-8`, Commands v3-only, LGPL-3.0-or-later, zero third-party runtime JARs.
+Yet Another CAD Simulator (`HolyArtist31656/YACS`): Java 25, WPILib `2027.1-1.0-beta`, Commands v3-only, LGPL-3.0-or-later, zero third-party runtime JARs.
 
 ## Source of truth
 
@@ -17,9 +17,11 @@ pytest tools/onshape-exporter tools/onshape-field-exporter
 - Spotless enforces Google Java Format (`1.28.0`, 100-character max line length).
 - Pure-Java unit tests do not load native `DataLogJNI`; use `DataLogReader(ByteBuffer)` with pure-Java WPILOG v1.0 buffers for binary replay tests.
 
-## WPILib 2027 alpha-8 gotchas
+## WPILib 2027 beta gotchas
 
-- Keep `"wpilibYear": "2027_alpha7"` in vendordep JSON manifests until GradleRIO updates it.
+- Keep `"wpilibVersion": "2027.1-1"` in vendordep JSON manifests. GradleRIO 2027.1 refuses any file that still has `wpilibYear`.
+- Field poses start at the field center with +X toward the blue wall (`FieldOrigin.CENTER_RED`). `FieldOrigin.BLUE` is the 2026 blue corner. A `yacsim-field.json` without `fieldOrigin` counts as `BLUE`.
+- `TimedRobot` methods end in `Start` and `End` (`simulationStart`, `teleopEnd`), not `Init` and `Exit`.
 - WPILib NWU conventions: positive pitch tilts nose down (gravity pulls +X), positive roll tilts right side down (gravity pulls -Y). Always verify coordinate signs with unit tests.
 - Keep hot-path RK4 and OBB SAT loops allocation-free (reuse scratch arrays).
 

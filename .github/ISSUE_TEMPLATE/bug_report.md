@@ -10,7 +10,7 @@ A clear description of what went wrong.
 
 ## Environment
 - Library version:
-- WPILib version (e.g., `2027.0.0-alpha-8`):
+- WPILib version (e.g., `2027.1-1.0-beta`):
 - Command framework (`Commands v3` / `Commands v2` / `Standalone`):
 - Simulation or real robot (SystemCore):
 
