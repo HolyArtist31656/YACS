@@ -52,7 +52,7 @@ public class Robot extends TimedRobot {
 
   private Notifier simNotifier;
   private double simTimeSeconds = 0.0;
-  private volatile Pose2d simulatedFieldPose = new Pose2d(5.5, 4.0, new Rotation2d());
+  private volatile Pose2d simulatedFieldPose = new Pose2d(5.77, 0.0, new Rotation2d());
   private final double[] moduleDistancesMeters = new double[4];
   private final Rotation2d[] moduleAngles = {
     new Rotation2d(), new Rotation2d(), new Rotation2d(), new Rotation2d()
@@ -110,7 +110,7 @@ public class Robot extends TimedRobot {
   }
 
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     simNotifier = new Notifier(this::stepSimulation);
     simNotifier.startPeriodic(0.02);
   }
@@ -122,8 +122,8 @@ public class Robot extends TimedRobot {
 
     // Smooth figure-8 field path with real 4-corner swerve steer + wheel-spin kinematics
     double t = simTimeSeconds * 0.4;
-    double x = 4.0 + 1.5 * Math.cos(t);
-    double y = 4.0 + 1.0 * Math.sin(2.0 * t);
+    double x = 4.27 + 1.5 * Math.cos(t);
+    double y = 1.0 * Math.sin(2.0 * t);
     double dx = -1.5 * Math.sin(t);
     double dy = 2.0 * Math.cos(2.0 * t);
     double headingRad = Math.atan2(dy, dx);

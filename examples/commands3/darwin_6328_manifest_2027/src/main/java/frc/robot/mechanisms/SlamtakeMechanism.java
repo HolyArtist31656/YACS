@@ -20,7 +20,7 @@ import org.wpilib.math.controller.ArmFeedforward;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.system.DCMotor;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.measure.Angle;
 import yacsim.core.manifest.CadJointManifest;
 import yacsim.core.manifest.CadRobotManifest;
@@ -46,9 +46,9 @@ public class SlamtakeMechanism implements Mechanism {
   public static final double ROLLER_OUTTAKE_VOLTS = -6.0;
 
   // Non-standard pin-in-slot linkage constants for coupled FrontHopper (6328 DarwinMechanism3d)
-  private static final double PIVOT_TO_SLOT_Y_OFFSET = Units.inchesToMeters(2.393);
-  private static final double PIVOT_TO_WASHER_NORM = Units.inchesToMeters(7.204);
-  private static final double SLOT_START_TO_HOPPER_X = Units.inchesToMeters(6.789);
+  private static final double PIVOT_TO_SLOT_Y_OFFSET = UnitConversions.inchesToMeters(2.393);
+  private static final double PIVOT_TO_WASHER_NORM = UnitConversions.inchesToMeters(7.204);
+  private static final double SLOT_START_TO_HOPPER_X = UnitConversions.inchesToMeters(6.789);
   private static final double SLOT_ANGLE_RAD = Math.toRadians(70.0);
 
   private final double robotToPivotX;

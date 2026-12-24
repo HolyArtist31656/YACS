@@ -26,7 +26,7 @@ import org.wpilib.math.controller.ArmFeedforward;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.system.DCMotor;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.AngularVelocity;
 import yams.commands3.config.SmartMotorControllerConfig;
@@ -46,10 +46,10 @@ public class SlamtakeMechanism implements Mechanism {
   // Exact 6328 Darwin Slam.java & DarwinMechanism3d.java geometry
   public static final Angle MIN_ANGLE = Degrees.of(17.4088627799);
   public static final Angle MAX_ANGLE = Degrees.of(145.8170667799);
-  private static final double ROBOT_TO_PIVOT_X = Units.inchesToMeters(12.480);
-  private static final double PIVOT_TO_SLOT_Y_OFFSET = Units.inchesToMeters(2.393);
-  private static final double PIVOT_TO_WASHER_NORM = Units.inchesToMeters(7.204);
-  private static final double SLOT_START_TO_HOPPER_X = Units.inchesToMeters(6.789);
+  private static final double ROBOT_TO_PIVOT_X = UnitConversions.inchesToMeters(12.480);
+  private static final double PIVOT_TO_SLOT_Y_OFFSET = UnitConversions.inchesToMeters(2.393);
+  private static final double PIVOT_TO_WASHER_NORM = UnitConversions.inchesToMeters(7.204);
+  private static final double SLOT_START_TO_HOPPER_X = UnitConversions.inchesToMeters(6.789);
   private static final double SLOT_ANGLE_RAD = Math.toRadians(70.0);
 
   private final SmartMotorControllerConfig motorConfig =

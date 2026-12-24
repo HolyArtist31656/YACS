@@ -15,7 +15,7 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.system.Filesystem;
 import yacsim.commands3.CadRobotMechanism;
 import yacsim.core.advantagescope.AdvantageScopeConfigGenerator;
@@ -44,7 +44,7 @@ public class DarwinCadSim implements Mechanism {
     var slamtakePose =
         YamsMechanismBridge.fromAngleSupplier(
             slamtake::getAngle,
-            new Translation3d(Units.inchesToMeters(12.480), 0.0, 0.186),
+            new Translation3d(UnitConversions.inchesToMeters(12.480), 0.0, 0.186),
             MotionAxis.Y,
             true);
     var compactorPose =
