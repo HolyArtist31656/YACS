@@ -72,10 +72,10 @@ class ChassisTest {
   @Test
   void cableProtectorTiltsTheRobot() {
     TerrainBumpHeightmap field =
-        new TerrainBumpHeightmap().addCableProtector("cable", 3.0, 0.0, 3.4, 8.0, 0.04);
+        new TerrainBumpHeightmap().addCableProtector("cable", 3.0, -4.0, 3.4, 4.0, 0.04);
     ChassisTerrainSample sample =
         field.projectPoseToTerrain(
-            new Pose2d(2.9, 4.0, new Rotation2d()), WHEELBASE_METERS, TRACKWIDTH_METERS);
+            new Pose2d(2.9, 0.0, new Rotation2d()), WHEELBASE_METERS, TRACKWIDTH_METERS);
     System.out.printf("Pitch %.1f degrees%n", Math.toDegrees(sample.pitchRad()));
     assertTrue(sample.pitchRad() < 0.0, "The nose points up, so the pitch is negative");
   }

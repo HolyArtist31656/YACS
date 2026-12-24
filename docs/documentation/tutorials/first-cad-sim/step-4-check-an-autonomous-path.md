@@ -51,7 +51,7 @@ class PathTest {
       path.add(
           new TrajectoryWaypoint(
               i * 0.02,
-              new Pose2d(x, 4.0, new Rotation2d()),
+              new Pose2d(x, 0.0, new Rotation2d()),
               new ChassisVelocities(speed, 0.0, 0.0)));
       speed += (i < 25 ? accelerationMps2 : -accelerationMps2) * 0.02;
       x += speed * 0.02;
@@ -92,7 +92,7 @@ Run **WPILib: Test Robot Code**.
 {% step %}
 ### Understand the path
 
-A path is a list of `TrajectoryWaypoint`. Each one has a time, a pose on the field and a speed. The speed is **field-relative**: `vx` points away from the blue wall, no matter where the robot looks.
+A path is a list of `TrajectoryWaypoint`. Each one has a time, a pose on the field and a speed. The speed is **field-relative**: `vx` points toward the blue wall, no matter where the robot looks.
 
 `dash(3.0)` speeds up with 3 m/s/s for half a second, then slows down again.
 

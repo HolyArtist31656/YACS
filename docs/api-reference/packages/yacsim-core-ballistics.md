@@ -94,7 +94,10 @@ A box on the field.
 
 * **`axisAlignedObstacle(name, fieldBounds)`**: A solid box.
 * **`axisAlignedTarget(name, fieldBounds)`**: A box that counts as a score.
-* **`loadFieldManifest(fieldJsonPath)`**: Reads every box in a `yacsim-field.json` file.
+* **`loadFieldManifest(fieldJsonPath)`**: Reads every box in a `yacsim-field.json` file. Positions start at the center of the field.
+* **`loadFieldManifest(fieldJsonPath, origin)`**: The same, measured from another [`FieldOrigin`](yacsim-core-physics.md#fieldorigin).
+
+**Method:** `convertOrigin(from, to, fieldLengthMeters, fieldWidthMeters)` returns the same box, measured from another origin.
 
 ## AerodynamicCorrectionConfig
 

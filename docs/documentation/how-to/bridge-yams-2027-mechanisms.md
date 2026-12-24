@@ -76,7 +76,7 @@ public class Robot extends TimedRobot {
   }
 
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     try {
       cad.startSimulator();
     } catch (IOException e) {
@@ -106,7 +106,7 @@ For a URDF file, use `YacSimYamsFactory.fromUrdfOrZip(path, options)`.
 {% step %}
 ### Add the swerve drive
 
-Give YACS one mesh for the steering fork and one for the wheel. It draws them at all four modules. Put this at the top of `simulationInit()`, before `cad.startSimulator()`:
+Give YACS one mesh for the steering fork and one for the wheel. It draws them at all four modules. Put this at the top of `simulationStart()`, before `cad.startSimulator()`:
 
 ```java
 Path folder = Filesystem.getDeployDirectory().toPath().resolve("yacsim");
@@ -144,7 +144,7 @@ The manifest names a parent for every joint. If the parent of `Hood` is `Turret`
 
 ## Elevators with several stages
 
-One YAMS `Elevator` can move many stages. Get one pose per stage. This also goes into `simulationInit()`, before `cad.startSimulator()`:
+One YAMS `Elevator` can move many stages. Get one pose per stage. This also goes into `simulationStart()`, before `cad.startSimulator()`:
 
 ```java
 cad.getCadConfig()

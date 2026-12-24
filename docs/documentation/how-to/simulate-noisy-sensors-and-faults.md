@@ -73,7 +73,9 @@ Optional<List<LidarCluster>> clusters =
         List.of(new Translation3d(3.0, 0.0, 0.3), new Translation3d(6.0, 0.0, 0.3)));
 ```
 
-**Check it:** Put the robot at the origin. The scan finds the target at 3 m. The one at 6 m is missing, because the wall hides it.
+Use the same field origin for the walls, the robot and the targets.
+
+**Check it:** Put the robot at (0, 0). The scan finds the target at 3 m. The one at 6 m is missing, because the wall hides it.
 
 **If it does not work:** Most calls return an empty `Optional`. The LiDAR scans only five or six times per second, so keep the last result.
 {% endstep %}

@@ -9,6 +9,13 @@ The newest version is at the top. The **Not released yet** part is in the code o
 
 ## Not released yet
 
+**Changed**
+
+* **WPILib version**: YACS now needs WPILib `2027.1-1.0-beta`. The vendordep has the new key `wpilibVersion`, which alpha versions of WPILib do not know.
+* **Field positions start at the center of the field, with X toward the blue wall**, as in WPILib 2027. This changes the walls in `GamePieceArenaPhysicsSim` and `RobotBoundaryConfig`, and the boxes from `FieldObstacle3d.loadFieldManifest(...)`. Before, they started at the blue corner. Old code still compiles, but its numbers are wrong until you [convert them or choose `FieldOrigin.BLUE`](../api-reference/packages/yacsim-core-physics.md#fieldorigin).
+* **Field exporter**: `yacsim-field.json` also starts at the center and says so in `fieldOrigin`. Files without this key count as blue-corner files and are converted. `--field-origin BLUE` writes the old numbers.
+* **Examples**: They use the new `TimedRobot` names, such as `simulationStart()`.
+
 **Fixed**
 
 * **YAMS ID**: The vendordep asked for a YAMS ID that does not exist, so a new project did not build. Versions up to `2027.6.6-alpha8` need [a small correction by hand](../documentation/tutorials/install-yacs.md#correct-the-yams-id).
