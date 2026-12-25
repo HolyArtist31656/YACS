@@ -75,7 +75,7 @@ YACS ignores case, spaces, `_` and `-` in names. `FrontIntake`, `front_intake` a
 `FieldObstacle3d.loadFieldManifest(...)` reads this file for the ball simulation. At the top it says how positions are measured:
 
 * **`fieldOrigin`**: `CENTER_RED` for the center of the field with X toward the blue wall, or `BLUE` for the blue corner. Without it, the file counts as `BLUE`. Any other value is an error.
-* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. YACS needs it to convert between the two origins. Default 16.54 by 8.21.
+* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. YACS needs it to convert between the two origins. Default 16.54 by 8.07.
 
 The list `obstacles` has one entry per box, with these fields:
 

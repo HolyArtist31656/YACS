@@ -28,7 +28,7 @@ public record RobotBoundaryConfig(
   public static final double DEFAULT_WALL_PADDING_METERS = 0.015;
   public static final double DEFAULT_MIN_ROBOT_SPACING_METERS = 0.90;
   public static final double DEFAULT_FIELD_LENGTH_METERS = 16.54;
-  public static final double DEFAULT_FIELD_WIDTH_METERS = 8.21;
+  public static final double DEFAULT_FIELD_WIDTH_METERS = 8.07;
 
   public RobotBoundaryConfig {
     if (!Double.isFinite(bumperLengthMeters) || bumperLengthMeters <= 0.0) {

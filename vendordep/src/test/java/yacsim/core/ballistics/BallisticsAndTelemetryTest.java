@@ -153,10 +153,10 @@ class BallisticsAndTelemetryTest {
     assertEquals(2, loaded.size());
     assertFalse(loaded.get(0).scoringTarget());
     assertTrue(loaded.get(1).scoringTarget());
-    // A file without a fieldOrigin is measured from the blue corner of a 16.54 m by 8.21 m field.
+    // A file without a fieldOrigin is measured from the blue corner of a 16.54 m by 8.07 m field.
     assertEquals(8.27 - 5.0, loaded.get(1).localBounds().minX(), 1e-6);
     assertEquals(8.27 - 4.2, loaded.get(1).localBounds().maxX(), 1e-6);
-    assertEquals(4.105 - 4.5, loaded.get(1).localBounds().minY(), 1e-6);
+    assertEquals(4.035 - 4.5, loaded.get(1).localBounds().minY(), 1e-6);
 
     List<FieldObstacle3d> blue = FieldObstacle3d.loadFieldManifest(p, FieldOrigin.BLUE);
     assertEquals(4.2, blue.get(1).localBounds().minX(), 1e-6);

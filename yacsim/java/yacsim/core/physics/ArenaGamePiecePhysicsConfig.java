@@ -36,7 +36,7 @@ public record ArenaGamePiecePhysicsConfig(
   public static final double DEFAULT_CHUTE_DELAY_SEC = 2.0;
   public static final int DEFAULT_SUBSTEPS_PER_TICK = 2;
   public static final double DEFAULT_FIELD_LENGTH_METERS = 16.54;
-  public static final double DEFAULT_FIELD_WIDTH_METERS = 8.21;
+  public static final double DEFAULT_FIELD_WIDTH_METERS = 8.07;
 
   public ArenaGamePiecePhysicsConfig {
     if (!Double.isFinite(radiusMeters) || radiusMeters <= 0.0) {

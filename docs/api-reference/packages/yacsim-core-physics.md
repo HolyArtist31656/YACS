@@ -270,7 +270,7 @@ Get one from `defaults()`. To change values, use `builder()` or `toBuilder()`, t
 * **`airDragPerSec`**: Speed lost in air per second. Default 0.16.
 * **`chuteDelaySec`**: Delay before a scored ball returns. Default 2.
 * **`substepsPerTick`**: Calculation steps per call. Default 2.
-* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.21.
+* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.07.
 * **`fieldOrigin`**: Where positions start. Default [`CENTER_RED`](#fieldorigin).
 
 **Constants:** `DEFAULT_RADIUS_METERS`, `DEFAULT_GRAVITY_MPS2`, `DEFAULT_FLOOR_RESTITUTION`, `DEFAULT_WALL_RESTITUTION`, `DEFAULT_BALL_RESTITUTION`, `DEFAULT_ROLLING_FRICTION_MPS2`, `DEFAULT_AIR_DRAG_PER_SEC`, `DEFAULT_CHUTE_DELAY_SEC`, `DEFAULT_SUBSTEPS_PER_TICK`, `DEFAULT_FIELD_LENGTH_METERS`, `DEFAULT_FIELD_WIDTH_METERS`.
@@ -294,7 +294,7 @@ Keeps robots inside the walls and apart from each other. Use `defaults()`, `buil
 * **`bumperLengthMeters`**, **`bumperWidthMeters`**: Robot size with bumpers. Default 0.8382 by 0.8636.
 * **`wallPaddingMeters`**: Gap to the wall. Default 0.015.
 * **`minRobotSpacingMeters`**: Smallest distance between two robot centers. Default 0.90.
-* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.21.
+* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.07.
 * **`fieldOrigin`**: Where positions start. Default [`CENTER_RED`](#fieldorigin).
 
 **Methods**
