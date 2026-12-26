@@ -70,6 +70,21 @@ public record AerodynamicCorrectionConfig(
   }
 
   /**
+   * Corrections that reproduce the arena ball of YAPS (MuJoCo 4.1.0): air buoyancy enabled (YAPS
+   * sets {@code gravcomp = rho * V / m}), no added mass (MuJoCo leaves the inertial part out),
+   * {@code 0.038453 / s} spin decay and {@code 0.001 s} RK4 sub-stepping.
+   *
+   * <p>MuJoCo's spin drag is quadratic, {@code d(omega)/dt = -6.59e-4 * omega^2}, so no single
+   * exponential rate is exact. This one keeps the lift impulse of a shot set with 10 to 88 rad/s of
+   * spin. Use it with {@link ProjectileSpec#frcFuel2026YapsParity()}.
+   *
+   * @return YAPS parity configuration.
+   */
+  public static AerodynamicCorrectionConfig yapsMujocoParity() {
+    return new AerodynamicCorrectionConfig(true, 0.0, 0.038453, 0.001);
+  }
+
+  /**
    * Returns a copy with an updated spin decay rate.
    *
    * @param newSpinDecayRatePerSec New non-negative spin decay rate in 1/s.
