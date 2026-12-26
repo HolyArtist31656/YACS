@@ -56,7 +56,7 @@ public class ClimberMechanism implements Mechanism {
             .withSoftLimits(joint.softMinLimitDistance(), joint.softMaxLimitDistance())
             .withTelemetry("ClimberMotor", TelemetryVerbosity.HIGH);
 
-    SmartMotorController smc = new SparkWrapper(climberMotor, DCMotor.getNEO(1), motorConfig);
+    SmartMotorController smc = new SparkWrapper(climberMotor, DCMotor.getNeo(1), motorConfig);
 
     ElevatorConfig elevatorConfig =
         new ElevatorConfig()

@@ -52,7 +52,7 @@ public class SpindexerMechanism implements Mechanism {
             .withStatorCurrentLimit(Amps.of(60))
             .withTelemetry("SpindexerMotor", TelemetryVerbosity.HIGH);
 
-    this.smc = new SparkWrapper(spark, DCMotor.getNEO(1), motorConfig);
+    this.smc = new SparkWrapper(spark, DCMotor.getNeo(1), motorConfig);
 
     this.spindexer =
         new FlyWheel(

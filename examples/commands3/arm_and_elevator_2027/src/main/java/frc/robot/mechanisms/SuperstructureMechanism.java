@@ -38,7 +38,7 @@ public class SuperstructureMechanism implements Mechanism {
   private double simTimeSeconds = 0.0;
   private double simulatedElevatorHeightMeters = 0.25;
   private double simulatedArmAngleRadians = Math.toRadians(20.0);
-  private Pose2d simulatedChassisPose = new Pose2d(2.0, 2.0, new Rotation2d());
+  private Pose2d simulatedChassisPose = new Pose2d(6.27, 1.0, new Rotation2d());
   private Rotation2d simulatedSteerAngle = new Rotation2d();
   private double simulatedWheelDistanceMeters = 0.0;
 
@@ -122,8 +122,8 @@ public class SuperstructureMechanism implements Mechanism {
     double radius = 1.25;
     double omega = 0.45;
     double angle = simTimeSeconds * omega;
-    double x = 3.0 + radius * Math.cos(angle);
-    double y = 3.0 + radius * Math.sin(angle);
+    double x = 5.27 + radius * Math.cos(angle);
+    double y = 1.0 + radius * Math.sin(angle);
     double heading = angle + Math.PI / 2.0;
     simulatedChassisPose = new Pose2d(x, y, new Rotation2d(heading));
     simulatedSteerAngle = new Rotation2d(0.35 * Math.sin(simTimeSeconds * 0.9));

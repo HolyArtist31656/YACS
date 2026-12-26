@@ -59,7 +59,7 @@ public class IntakeArmMechanism implements Mechanism {
             .withSoftLimits(joint.softMinLimitAngle(), joint.softMaxLimitAngle())
             .withTelemetry("IntakeArmMotor", TelemetryVerbosity.HIGH);
 
-    SmartMotorController smc = new SparkWrapper(armLeader, DCMotor.getNEO(2), motorConfig);
+    SmartMotorController smc = new SparkWrapper(armLeader, DCMotor.getNeo(2), motorConfig);
 
     ArmConfig armConfig =
         new ArmConfig()

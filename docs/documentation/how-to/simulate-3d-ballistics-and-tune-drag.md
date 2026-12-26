@@ -69,7 +69,7 @@ sim.step(0.02);
 int scored = sim.getScoredCount();
 ```
 
-`position`, `velocity` and `spin` are `Translation3d` values as in the step before. Add the speed of the robot to the velocity if it shoots while it drives.
+`position`, `velocity` and `spin` are `Translation3d` values as in the step before. Measure them from the same point as the goal. In WPILib 2027 that is the center of the field, with X toward the blue wall. Add the speed of the robot to the velocity if it shoots while it drives.
 
 **Check it:** With the shot from the step before, `getScoredCount()` returns `1` after about a second.
 

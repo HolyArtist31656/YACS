@@ -19,4 +19,4 @@ foreach ($f in $files) {
 Write-Host ""
 Write-Host "Done! Next steps:"
 Write-Host "  1. Copy $ascopeDir directly into AdvantageScope's User Assets folder (Help -> Show Assets Folder)."
-Write-Host "  2. Launch simulation: .\gradlew run `"-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk`""
+Write-Host "  2. Launch simulation: .\gradlew run `"-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027\jdk`""

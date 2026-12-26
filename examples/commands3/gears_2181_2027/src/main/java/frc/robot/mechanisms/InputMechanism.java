@@ -52,7 +52,7 @@ public class InputMechanism implements Mechanism {
             .withStatorCurrentLimit(Amps.of(40))
             .withTelemetry("InputMotor", TelemetryVerbosity.HIGH);
 
-    this.smc = new SparkWrapper(spark, DCMotor.getNEO(1), motorConfig);
+    this.smc = new SparkWrapper(spark, DCMotor.getNeo(1), motorConfig);
 
     this.inputFeeder =
         new FlyWheel(

@@ -83,7 +83,7 @@ import yacsim.core.model.CadRobotConfig;
 public class Robot extends TimedRobot {
   /** WPILib calls this once, and only in simulation. */
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     Path folder = Filesystem.getDeployDirectory().toPath().resolve("yacsim");
     try {
       CadRobotConfig config = CadRobotConfig.fromManifest(folder.resolve("yacsim-robot.json"));

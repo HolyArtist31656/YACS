@@ -94,7 +94,7 @@ public class Robot extends TimedRobot {
 
   /** WPILib calls this once, and only in simulation. */
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     Path folder = Filesystem.getDeployDirectory().toPath().resolve("yacsim");
     try {
       CadRobotConfig config =
@@ -141,8 +141,9 @@ Run **WPILib: Simulate Robot Code**.
 3. Open a **3D Field** tab with **+**.
 4. In the list on the left, open `YACSim`. Drag `RobotPose3d` to the list of poses below the field, and choose the robot model `PracticeBot`.
 5. Drag `ComponentPoses` onto that robot entry, so that it becomes its component.
+6. Set **Coordinate System** to **Center/Red**. WPILib 2027 measures from the center of the field.
 
-**Check it:** A box stands at the corner of the field. The elevator carriage sits on top of it.
+**Check it:** A box stands in the middle of the field. The elevator carriage sits on top of it.
 
 **If it does not work:**
 

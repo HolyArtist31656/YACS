@@ -9,9 +9,18 @@ The newest version is at the top. The **Not released yet** part is in the code o
 
 ## Not released yet
 
+**Changed**
+
+* **WPILib version**: YACS now needs WPILib `2027.1-1.0-beta`. The vendordep has the new key `wpilibVersion`, which alpha versions of WPILib do not know.
+* **Field positions start at the center of the field, with X toward the blue wall**, as in WPILib 2027. This changes the walls in `GamePieceArenaPhysicsSim` and `RobotBoundaryConfig`, and the boxes from `FieldObstacle3d.loadFieldManifest(...)`. Before, they started at the blue corner. Old code still compiles, but its numbers are wrong until you [convert them or choose `FieldOrigin.BLUE`](../api-reference/packages/yacsim-core-physics.md#fieldorigin).
+* **Field exporter**: `yacsim-field.json` also starts at the center and says so in `fieldOrigin`. Files without this key count as blue-corner files and are converted. `--field-origin BLUE` writes the old numbers.
+* **Examples**: They use the new `TimedRobot` names, such as `simulationStart()`.
+
 **Fixed**
 
 * **YAMS ID**: The vendordep asked for a YAMS ID that does not exist, so a new project did not build. Versions up to `2027.6.6-alpha8` need [a small correction by hand](../documentation/tutorials/install-yacs.md#correct-the-yams-id).
+* **Field width**: The default is 8.07 m, the width of the welded field. It was 8.21 m, which put each side wall 7 cm too far out. Field files without `fieldWidthMeters` are converted with it.
+* **Poses that are not numbers**: `ObbCollisionDetector` reported an infinite overlap for a NaN pose, and called it inside the robot's envelope. Now such boxes do not touch, and are outside the envelope.
 * **Score count**: `ProjectilePhysicsSim.getScoredCount()` forgot scored pieces once more than the allowed number had been launched.
 
 **Added**

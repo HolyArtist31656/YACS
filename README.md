@@ -53,7 +53,7 @@ To simulate cameras and AprilTags, use YALL. To let robots push each other and p
 
 5. **Follow the first tutorial.** [Your first CAD simulation](docs/documentation/tutorials/first-cad-sim/README.md) shows a robot with a moving elevator in AdvantageScope.
 
-> **Alpha version:** WPILib 2027 and YACS are both alpha versions, and names can still change. Try an update at home, not at an event.
+> **Alpha version:** WPILib 2027 is a beta version and YACS is an alpha version. Names can still change. Try an update at home, not at an event.
 
 ## What it looks like
 
@@ -65,7 +65,7 @@ public class Robot extends TimedRobot {
   private CadRobotSimulator cad;
 
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     Path file = Filesystem.getDeployDirectory().toPath().resolve("yacsim/yacsim-robot.json");
     try {
       cad =

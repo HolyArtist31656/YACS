@@ -22,6 +22,7 @@ icon: weight-scale
 
 **Game pieces on the floor**
 
+* [`FieldOrigin`](#fieldorigin): Where field positions start.
 * [`GamePieceArenaPhysicsSim`](#gamepiecearenaphysicssim): Rolls and bounces many balls.
 * [`ArenaGamePiecePhysicsConfig`](#arenagamepiecephysicsconfig): Settings for the balls.
 * [`IntakeFootprintConfig`](#intakefootprintconfig): Where the intake picks up balls.
@@ -139,7 +140,7 @@ These are typical numbers. Your wheels and carpet can differ. `config()` returns
 The height of the floor. An empty map is flat.
 
 * **`addCableProtector(name, minX, minY, maxX, maxY, heightMeters)`**: Adds a round bump.
-* **`addRampX(name, minX, minY, maxX, maxY, topHeightMeters)`**: Adds a ramp that rises along X.
+* **`addRampX(name, minX, minY, maxX, maxY, topHeightMeters)`**: Adds a ramp that rises along X, so toward the blue wall with `CENTER_RED`.
 * **`addFeature(feature)`**: Adds any `TerrainFeature`.
 * **`heightAt(xMeters, yMeters)`**: Height at one point.
 * **`projectPoseToTerrain(pose2d, wheelbaseMeters, trackwidthMeters)`**: Tilts the robot to fit the floor below its four wheels.
@@ -199,6 +200,32 @@ Checks if a robot can follow a path without tipping or sliding. A full example i
 * **`peakTractionDemandRatio`**: Highest share of the tire grip.
 * **`maxTerrainTiltDeg`**: Steepest tilt.
 
+## FieldOrigin
+
+Where field positions start. Robots, balls, walls and shots in one simulation have to use the same one.
+
+* **`CENTER_RED`**: The center of the field, with X toward the blue wall. WPILib 2027 uses it, and it is the default. In AdvantageScope, set **Coordinate System** to **Center/Red**.
+* **`BLUE`**: The blue corner, with X toward the red wall. WPILib used it up to 2026.
+
+To keep your 2026 numbers, set it in both configs:
+
+```java
+GamePieceArenaPhysicsSim balls =
+    new GamePieceArenaPhysicsSim(
+        ArenaGamePiecePhysicsConfig.builder().fieldOrigin(FieldOrigin.BLUE).build());
+RobotBoundaryConfig walls = RobotBoundaryConfig.builder().fieldOrigin(FieldOrigin.BLUE).build();
+```
+
+For a field of length `L` and width `W`, a pose `(x, y, heading)` becomes `(L/2 - x, W/2 - y, heading + 180 degrees)`. Field-relative speeds and spins change the sign of X and Y. The same formulas convert back.
+
+**Methods**
+
+* **`convert(value, target, fieldLengthMeters, fieldWidthMeters)`**: Converts a `Translation2d`, `Translation3d`, `Pose2d`, `Pose3d` or `BoundingBox3d` to another origin.
+* **`convertDirection(vector, target)`**: Converts a field-relative speed or spin.
+* **`minWall(fieldSizeMeters)`**, **`maxWall(fieldSizeMeters)`**: Where the two walls are. Pass the field length for X or the width for Y.
+
+**Constant:** `JSON_KEY` is the name of this setting in `yacsim-field.json`.
+
 ## GamePieceArenaPhysicsSim
 
 Moves many balls with simple physics. Balls bounce off the floor, walls, each other and robots.
@@ -243,7 +270,8 @@ Get one from `defaults()`. To change values, use `builder()` or `toBuilder()`, t
 * **`airDragPerSec`**: Speed lost in air per second. Default 0.16.
 * **`chuteDelaySec`**: Delay before a scored ball returns. Default 2.
 * **`substepsPerTick`**: Calculation steps per call. Default 2.
-* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.21.
+* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.07.
+* **`fieldOrigin`**: Where positions start. Default [`CENTER_RED`](#fieldorigin).
 
 **Constants:** `DEFAULT_RADIUS_METERS`, `DEFAULT_GRAVITY_MPS2`, `DEFAULT_FLOOR_RESTITUTION`, `DEFAULT_WALL_RESTITUTION`, `DEFAULT_BALL_RESTITUTION`, `DEFAULT_ROLLING_FRICTION_MPS2`, `DEFAULT_AIR_DRAG_PER_SEC`, `DEFAULT_CHUTE_DELAY_SEC`, `DEFAULT_SUBSTEPS_PER_TICK`, `DEFAULT_FIELD_LENGTH_METERS`, `DEFAULT_FIELD_WIDTH_METERS`.
 
@@ -266,7 +294,8 @@ Keeps robots inside the walls and apart from each other. Use `defaults()`, `buil
 * **`bumperLengthMeters`**, **`bumperWidthMeters`**: Robot size with bumpers. Default 0.8382 by 0.8636.
 * **`wallPaddingMeters`**: Gap to the wall. Default 0.015.
 * **`minRobotSpacingMeters`**: Smallest distance between two robot centers. Default 0.90.
-* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.21.
+* **`fieldLengthMeters`**, **`fieldWidthMeters`**: Field size. Default 16.54 by 8.07.
+* **`fieldOrigin`**: Where positions start. Default [`CENTER_RED`](#fieldorigin).
 
 **Methods**
 

@@ -55,7 +55,7 @@ public class ShooterMechanism implements Mechanism {
             .withStatorCurrentLimit(Amps.of(40))
             .withTelemetry("ShooterMotor", TelemetryVerbosity.HIGH);
 
-    this.smc = new SparkWrapper(leader, DCMotor.getNEO(2), motorConfig);
+    this.smc = new SparkWrapper(leader, DCMotor.getNeo(2), motorConfig);
 
     this.shooter =
         new FlyWheel(
