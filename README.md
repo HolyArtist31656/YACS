@@ -31,7 +31,7 @@ YACS is an open-source library for FRC teams that program in Java with WPILib 20
 - **Shots.** Fly a game piece with air drag and spin, and see where it lands.
 - **Sensors that make mistakes.** Test your code with drift, noise and lost tracking.
 
-To simulate cameras and AprilTags, use YALL. To let robots push each other and push balls, use [YAPS](https://github.com/HolyArtist31656/YAPS).
+To simulate cameras and AprilTags, use YALL. To let robots push each other and push balls, use [YAPS](https://github.com/Yet-Another-Software-Suite/YAPS).
 
 ## Get started
 
