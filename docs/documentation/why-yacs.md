@@ -23,7 +23,7 @@ YACS uses your CAD files instead.
 ## What it does not do
 
 * **It does not run your motors.** YAMS or your own simulation does. YACS shows the result.
-* **It does not push things around.** YACS finds a collision, but the robot does not bounce off. For real contact, use [YAPS](https://github.com/HolyArtist31656/YAPS).
+* **It does not push things around.** YACS finds a collision, but the robot does not bounce off. For real contact, use [YAPS](https://github.com/Yet-Another-Software-Suite/YAPS).
 * **It does not simulate cameras.** [YALL](https://github.com/Yet-Another-Software-Suite) does.
 * **It does not replace testing.** The models are simple on purpose. Measure the real robot and correct your numbers.
 

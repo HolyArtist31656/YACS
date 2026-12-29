@@ -58,7 +58,7 @@ python tools/onshape-field-exporter/field_exporter.py --spec field_spec.json --o
 **Check it:** The folder `field-out` holds five files:
 
 * **`yacsim-field.json`**: For YACS.
-* **`yaps-field.json`**: For [YAPS](https://github.com/HolyArtist31656/YAPS).
+* **`yaps-field.json`**: For [YAPS](https://github.com/Yet-Another-Software-Suite/YAPS).
 * **`navgrid.json`**: For PathPlanner.
 * **`yaece-season-andymark.json`** and **`yaece-season-welded.json`**: For YAECE, one for each field size.
 
