@@ -19,6 +19,10 @@ It writes five files:
 
 - **`--robot-radius`**: Distance to keep from obstacles in meters. Default 0.45.
 - **`--node-size`**: Size of one PathPlanner cell in meters. Default 0.25.
+- **`--field-type`**: Field size for `yacsim-field.json`, `WELDED` or `ANDYMARK`. Default `WELDED`.
+- **`--field-origin`**: Origin of `yacsim-field.json`, `CENTER_RED` or `BLUE`. Default `CENTER_RED`, the center of the field with X toward the blue wall.
+
+`field_spec.json` is measured from the blue corner. Add `"fieldOrigin": "CENTER_RED"` if yours starts at the center. The files for PathPlanner, YAECE and YAPS always start at the blue corner.
 
 ## Run the tests
 

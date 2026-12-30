@@ -27,7 +27,7 @@ YACS is an open-source library for FRC teams that program in Java with WPILib 20
 * [Changelog](../changelog/README.md): What is new.
 
 {% hint style="warning" %}
-YACS is an alpha version for WPILib 2027, which is also an alpha version. Names can still change. Try an update at home, not at an event.
+YACS is an alpha version for WPILib 2027, which is a beta version. Names can still change. Try an update at home, not at an event.
 {% endhint %}
 
 ## Get help or take part

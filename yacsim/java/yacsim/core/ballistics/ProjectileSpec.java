@@ -88,6 +88,40 @@ public record ProjectileSpec(
   }
 
   /**
+   * Fuel preset that reproduces the arena ball of YAPS (MuJoCo 4.1.0) instead of the YACS default.
+   *
+   * <p>Use it with {@link AerodynamicCorrectionConfig#yapsMujocoParity()}. The numbers follow from
+   * the YAPS ball: mass 0.2155 kg, MuJoCo {@code fluidcoef="0.2350 0.2350 0.065625 0 0.80"} and the
+   * carpet contact {@code solref="0.036 0.138"}, {@code solimp="0.9 0.95 0.001"}, {@code condim=6},
+   * sliding friction 1.1.
+   *
+   * <ul>
+   *   <li>Drag: {@code Cd = 2 * blunt = 0.47}.
+   *   <li>Magnus: {@code Cm = (8 / 3) * (magnus - 1 / 2) = 0.80}. MuJoCo's added-mass coupling
+   *       cancels half a unit of its Magnus coefficient for a sphere.
+   *   <li>Restitution: {@code exp(-2 * z * acos(z) / sqrt(1 - z * z)) = 0.667977} with the
+   *       effective damping ratio {@code z = 0.139633} of that contact.
+   * </ul>
+   *
+   * <p>Over 50 shot states (6.7 to 11.9 m/s, up to 88 rad/s of spin) this pair lands within 2 mm
+   * of the MuJoCo force law at a 1.85 m target plane, and within 14 mm of YAPS at its 2 ms step.
+   * {@link #frcFuel2026()} is off by 0.29 m RMS on the same shots.
+   *
+   * @return {@link ProjectileSpec} matching the YAPS arena Fuel.
+   */
+  public static ProjectileSpec frcFuel2026YapsParity() {
+    return new ProjectileSpec(
+        "Fuel",
+        0.2155,
+        0.075,
+        0.47,
+        STANDARD_AIR_DENSITY_KG_PER_M3,
+        0.8,
+        STANDARD_GRAVITY_MPS2,
+        0.667977);
+  }
+
+  /**
    * Preset for a 2024 CRESCENDO foam torus Note.
    *
    * @return {@link ProjectileSpec} for a Note.

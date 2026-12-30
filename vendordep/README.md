@@ -19,7 +19,7 @@ sh ./gradlew publish generateVendordepJson
 On Windows, use `.\gradlew` in place of `sh ./gradlew`. If Gradle does not find Java 25, add the Java folder of WPILib:
 
 ```powershell
-.\gradlew build "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
+.\gradlew build "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027\jdk"
 ```
 
 ## Where releases go

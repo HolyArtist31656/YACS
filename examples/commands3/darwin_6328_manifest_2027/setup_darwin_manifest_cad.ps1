@@ -50,4 +50,4 @@ foreach ($f in $files) {
 
 Write-Host ""
 Write-Host "Done! Launch simulation with:"
-Write-Host "  .\gradlew run `"-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk`""
+Write-Host "  .\gradlew run `"-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027\jdk`""

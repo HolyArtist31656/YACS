@@ -51,7 +51,9 @@ class ArenaPhysicsAndPoolFixTest {
 
   @Test
   void arenaGamePiecePhysicsConservesPiecesWithBouncesCollisionsShuttlesAndChuteReturns() {
-    GamePieceArenaPhysicsSim arena = new GamePieceArenaPhysicsSim();
+    GamePieceArenaPhysicsSim arena =
+        new GamePieceArenaPhysicsSim(
+            ArenaGamePiecePhysicsConfig.builder().fieldOrigin(FieldOrigin.BLUE).build());
     arena.addStaticObstacle(new GamePieceArenaPhysicsSim.ObstacleRect(4.0, 3.4, 5.2, 4.6));
     arena.spawnFloorPiece(new Translation2d(7.0, 4.0));
     arena.spawnFloorPiece(new Translation2d(7.12, 4.0));
@@ -80,7 +82,9 @@ class ArenaPhysicsAndPoolFixTest {
 
   @Test
   void directionalIntakeFootprintConsumesMultipleFrontBallsAndIgnoresRearBalls() {
-    GamePieceArenaPhysicsSim arena = new GamePieceArenaPhysicsSim();
+    GamePieceArenaPhysicsSim arena =
+        new GamePieceArenaPhysicsSim(
+            ArenaGamePiecePhysicsConfig.builder().fieldOrigin(FieldOrigin.BLUE).build());
     // 2 balls inside front roller box, 1 ball behind robot
     arena.spawnFloorPiece(new Translation2d(2.50, 4.10));
     arena.spawnFloorPiece(new Translation2d(2.60, 3.85));
@@ -94,7 +98,7 @@ class ArenaPhysicsAndPoolFixTest {
 
   @Test
   void robotBoundaryConfigClampsRotatedBumperAndExtendedIntakeStrictlyInsideWalls() {
-    RobotBoundaryConfig cfg = RobotBoundaryConfig.defaults();
+    RobotBoundaryConfig cfg = RobotBoundaryConfig.builder().fieldOrigin(FieldOrigin.BLUE).build();
     double ext = 0.30;
     for (int deg = 0; deg < 360; deg += 15) {
       double rad = Math.toRadians(deg);

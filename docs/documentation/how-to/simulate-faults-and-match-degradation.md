@@ -16,7 +16,7 @@ Robots brown out, lose a cable or get slower when the battery is empty. If your 
 ```java
 SimulatedRobotFaultModel partner =
     new SimulatedRobotFaultModel(
-        new Pose2d(2.0, 4.0, new Rotation2d()),
+        new Pose2d(-6.0, 0.0, new Rotation2d()),
         5.0, // the fault starts after 5 seconds
         8.0, // the robot recovers after 8 seconds
         2.0); // it rolls out at 2 m/s/s
@@ -26,7 +26,7 @@ Pose2d partnerPose = partner.step(timeSeconds, 2.0, 0.0, 0.0);
 
 Call `step` once per loop. The numbers after the time are the speeds it wants: `vx`, `vy` and `omega`.
 
-**Check it:** At 5 seconds the robot is at X = 12 m. It rolls almost 1 m further, stands still, and drives on after 8 seconds.
+**Check it:** At 5 seconds the robot is at X = 4 m. It rolls almost 1 m further, stands still, and drives on after 8 seconds.
 
 **If it does not work:** `isFaultActive()` tells you whether the fault runs. If it never does, the time you pass does not increase.
 {% endstep %}

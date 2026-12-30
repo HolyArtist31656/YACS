@@ -13,7 +13,7 @@ import yacsim.core.model.CadRobotSimulator;
 /**
  * WPILib Commands v3 wrapper around {@link CadRobotSimulator}, following the YAMS 2027 Commands v3
  * lifecycle where {@code Robot.robotPeriodic()} calls {@link #periodic()} and {@code
- * Robot.simulationInit()} schedules {@link #simulationPeriodic()}.
+ * Robot.simulationStart()} schedules {@link #simulationPeriodic()}.
  */
 public class CadRobotMechanism implements AutoCloseable {
   private final Mechanism mechanism;

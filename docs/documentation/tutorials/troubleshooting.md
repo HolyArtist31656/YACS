@@ -14,6 +14,10 @@ Find what you see, then work down its list. The first check is the most likely c
 * YACS `2027.6.6-alpha8` and older versions ask for a wrong YAMS ID. [Correct the ID](install-yacs.md#correct-the-yams-id).
 * YAMS or Commands v3 is missing. The end of the message names the library.
 
+**A message about `wpilibYear` or `wpilibVersion`**
+
+* WPILib `2027.1-1.0-beta` refuses vendordeps that were made for an alpha version. Update YACS, YAMS and your other vendordeps.
+
 **`package yacsim... does not exist`**
 
 * The vendordep is missing. See [Install YACS](install-yacs.md).
@@ -26,7 +30,15 @@ Find what you see, then work down its list. The first check is the most likely c
 
 * A loop in a command has to call `coroutine.yield()`. Without it, the whole robot stops.
 
+**`method does not override or implement a method from a supertype`**
+
+* `TimedRobot` has new names since `2027.1-1.0-beta`. `simulationInit()` is now `simulationStart()`, and `teleopExit()` is now `teleopEnd()`. The others changed the same way.
+
 ## It crashes when the simulation starts
+
+**`NoSuchMethodError` in a class that starts with `yams`**
+
+* This YAMS version was built for a WPILib alpha version. Install one for the beta.
 
 **`NoSuchFileException`**
 
@@ -56,6 +68,11 @@ Find what you see, then work down its list. The first check is the most likely c
 * It is not connected. Choose **File**, **Connect to Simulator**.
 * The robot model is missing. Add `.withAutoInstallToAdvantageScope()`, start the simulation once, and restart AdvantageScope.
 * The model has no meshes. AdvantageScope gets only `.glb` files from YACS. Convert `.stl` and `.obj` files first.
+
+## The robot is in the wrong place on the field
+
+* **It is turned by 180 degrees or half a field away**: Set **Coordinate System** in AdvantageScope to **Center/Red**.
+* **Robots or balls stick to a wall**: Your positions start at the blue corner, as in 2026. Convert them, or use `FieldOrigin.BLUE`. See [`FieldOrigin`](../../api-reference/packages/yacsim-core-physics.md#fieldorigin).
 
 ## A part is in the wrong place
 

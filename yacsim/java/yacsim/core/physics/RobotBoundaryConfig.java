@@ -10,6 +10,9 @@ import org.wpilib.math.geometry.Translation2d;
  * Immutable chassis bumper boundary and multi-robot rigid-body spacing configuration. Enforces
  * exact 4-corner heading-rotated wall clamping (including live front mechanism extension) and
  * iterative pairwise robot separation with tangential sliding.
+ *
+ * <p>All robot positions use {@link #fieldOrigin()}, which is {@link FieldOrigin#CENTER_RED} by
+ * default.
  */
 public record RobotBoundaryConfig(
     double bumperLengthMeters,
@@ -17,14 +20,15 @@ public record RobotBoundaryConfig(
     double wallPaddingMeters,
     double minRobotSpacingMeters,
     double fieldLengthMeters,
-    double fieldWidthMeters) {
+    double fieldWidthMeters,
+    FieldOrigin fieldOrigin) {
 
   public static final double DEFAULT_BUMPER_LENGTH_METERS = 0.8382; // 33.0 in
   public static final double DEFAULT_BUMPER_WIDTH_METERS = 0.8636; // 34.0 in
   public static final double DEFAULT_WALL_PADDING_METERS = 0.015;
   public static final double DEFAULT_MIN_ROBOT_SPACING_METERS = 0.90;
   public static final double DEFAULT_FIELD_LENGTH_METERS = 16.54;
-  public static final double DEFAULT_FIELD_WIDTH_METERS = 8.21;
+  public static final double DEFAULT_FIELD_WIDTH_METERS = 8.07;
 
   public RobotBoundaryConfig {
     if (!Double.isFinite(bumperLengthMeters) || bumperLengthMeters <= 0.0) {
@@ -45,6 +49,25 @@ public record RobotBoundaryConfig(
     if (!Double.isFinite(fieldWidthMeters) || fieldWidthMeters <= 0.0) {
       throw new IllegalArgumentException("fieldWidthMeters must be positive");
     }
+    Objects.requireNonNull(fieldOrigin, "fieldOrigin must not be null");
+  }
+
+  /** Creates a config with the default origin, {@link FieldOrigin#CENTER_RED}. */
+  public RobotBoundaryConfig(
+      double bumperLengthMeters,
+      double bumperWidthMeters,
+      double wallPaddingMeters,
+      double minRobotSpacingMeters,
+      double fieldLengthMeters,
+      double fieldWidthMeters) {
+    this(
+        bumperLengthMeters,
+        bumperWidthMeters,
+        wallPaddingMeters,
+        minRobotSpacingMeters,
+        fieldLengthMeters,
+        fieldWidthMeters,
+        FieldOrigin.CENTER_RED);
   }
 
   public static RobotBoundaryConfig defaults() {
@@ -62,7 +85,8 @@ public record RobotBoundaryConfig(
         .wallPaddingMeters(wallPaddingMeters)
         .minRobotSpacingMeters(minRobotSpacingMeters)
         .fieldLengthMeters(fieldLengthMeters)
-        .fieldWidthMeters(fieldWidthMeters);
+        .fieldWidthMeters(fieldWidthMeters)
+        .fieldOrigin(fieldOrigin);
   }
 
   /**
@@ -99,12 +123,12 @@ public record RobotBoundaryConfig(
     }
     double cx =
         Math.max(
-            -minDx + wallPaddingMeters,
-            Math.min(fieldLengthMeters - maxDx - wallPaddingMeters, position.getX()));
+            fieldOrigin.minWall(fieldLengthMeters) - minDx + wallPaddingMeters,
+            Math.min(fieldOrigin.maxWall(fieldLengthMeters) - maxDx - wallPaddingMeters, position.getX()));
     double cy =
         Math.max(
-            -minDy + wallPaddingMeters,
-            Math.min(fieldWidthMeters - maxDy - wallPaddingMeters, position.getY()));
+            fieldOrigin.minWall(fieldWidthMeters) - minDy + wallPaddingMeters,
+            Math.min(fieldOrigin.maxWall(fieldWidthMeters) - maxDy - wallPaddingMeters, position.getY()));
     return new Translation2d(cx, cy);
   }
 
@@ -118,6 +142,10 @@ public record RobotBoundaryConfig(
     Objects.requireNonNull(ys, "ys must not be null");
     int n = Math.min(xs.length, ys.length);
     double radius = 0.5 * Math.max(bumperLengthMeters, bumperWidthMeters);
+    double minX = fieldOrigin.minWall(fieldLengthMeters) + radius;
+    double maxX = fieldOrigin.maxWall(fieldLengthMeters) - radius;
+    double minY = fieldOrigin.minWall(fieldWidthMeters) + radius;
+    double maxY = fieldOrigin.maxWall(fieldWidthMeters) - radius;
     for (int iter = 0; iter < Math.max(1, iterations); iter++) {
       for (int i = 0; i < n; i++) {
         for (int j = i + 1; j < n; j++) {
@@ -138,8 +166,8 @@ public record RobotBoundaryConfig(
         }
       }
       for (int i = 0; i < n; i++) {
-        xs[i] = Math.max(radius, Math.min(fieldLengthMeters - radius, xs[i]));
-        ys[i] = Math.max(radius, Math.min(fieldWidthMeters - radius, ys[i]));
+        xs[i] = Math.max(minX, Math.min(maxX, xs[i]));
+        ys[i] = Math.max(minY, Math.min(maxY, ys[i]));
       }
     }
   }
@@ -151,6 +179,7 @@ public record RobotBoundaryConfig(
     private double minRobotSpacingMeters = DEFAULT_MIN_ROBOT_SPACING_METERS;
     private double fieldLengthMeters = DEFAULT_FIELD_LENGTH_METERS;
     private double fieldWidthMeters = DEFAULT_FIELD_WIDTH_METERS;
+    private FieldOrigin fieldOrigin = FieldOrigin.CENTER_RED;
 
     private Builder() {}
 
@@ -184,6 +213,15 @@ public record RobotBoundaryConfig(
       return this;
     }
 
+    /**
+     * Sets the origin of all field positions. The default is {@link FieldOrigin#CENTER_RED}. Use
+     * {@link FieldOrigin#BLUE} for positions measured from the blue corner, as in 2026.
+     */
+    public Builder fieldOrigin(FieldOrigin v) {
+      this.fieldOrigin = v;
+      return this;
+    }
+
     public RobotBoundaryConfig build() {
       return new RobotBoundaryConfig(
           bumperLengthMeters,
@@ -191,7 +229,8 @@ public record RobotBoundaryConfig(
           wallPaddingMeters,
           minRobotSpacingMeters,
           fieldLengthMeters,
-          fieldWidthMeters);
+          fieldWidthMeters,
+          fieldOrigin);
     }
   }
 }

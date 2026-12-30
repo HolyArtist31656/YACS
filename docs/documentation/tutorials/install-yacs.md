@@ -11,7 +11,7 @@ YACS is a **vendordep**: a library that WPILib downloads for you. It needs two o
 
 ## Before you start
 
-* Install [WPILib 2027](https://docs.wpilib.org) `2027.0.0-alpha-8`. It brings VS Code, Java 25 and AdvantageScope.
+* Install [WPILib 2027](https://docs.wpilib.org) `2027.1-1.0-beta`. It brings VS Code, Java 25 and AdvantageScope. YACS `2027.6.6-alpha8` and older versions work only with WPILib `2027.0.0-alpha-8`.
 * Connect the computer to the internet for the first build.
 
 {% stepper %}

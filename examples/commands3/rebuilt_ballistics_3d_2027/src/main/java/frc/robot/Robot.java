@@ -49,7 +49,8 @@ import yacsim.core.yams.YamsMechanismBridge;
 public class Robot extends TimedRobot implements Mechanism {
   private static final double MODULE_HALF_TRACK = 0.30;
   private static final double WHEEL_RADIUS = 0.0508;
-  private static final Translation3d BLUE_HUB_TARGET = new Translation3d(4.60, 4.10, 2.20);
+  // Field positions are measured from the center of the field, with X toward the blue wall.
+  private static final Translation3d BLUE_HUB_TARGET = new Translation3d(3.67, -0.065, 2.20);
   private static final double LAUNCH_SPEED_MPS = 9.5;
   private static final double[][] MODULE_XY = {
     {MODULE_HALF_TRACK, MODULE_HALF_TRACK},
@@ -68,8 +69,8 @@ public class Robot extends TimedRobot implements Mechanism {
   private double lastShotTime = -1.0;
   private int lastReportedScore = 0;
 
-  private volatile Pose2d truthPose = new Pose2d(2.0, 2.5, new Rotation2d());
-  private volatile Pose2d odometryPose = new Pose2d(2.0, 2.5, new Rotation2d());
+  private volatile Pose2d truthPose = new Pose2d(6.27, 1.57, Rotation2d.fromDegrees(180.0));
+  private volatile Pose2d odometryPose = new Pose2d(6.27, 1.57, Rotation2d.fromDegrees(180.0));
   private volatile double turretYawRad = 0.0;
   private volatile double hoodPitchRad = Math.toRadians(-45.0);
   private volatile List<Pose3d> latestPredictedArc = List.of();
@@ -153,7 +154,7 @@ public class Robot extends TimedRobot implements Mechanism {
   }
 
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     simNotifier = new Notifier(this::stepSimulation);
     simNotifier.startPeriodic(0.02);
   }
@@ -163,11 +164,11 @@ public class Robot extends TimedRobot implements Mechanism {
     Pose2d prev = truthPose;
     simTime += dt;
 
-    // Orbit around the Blue Hub (4.6, 4.1) at radius ~2.6 m
+    // Drive an ellipse between the Blue Hub and the blue wall
     double orbitAng = simTime * 0.45;
-    double x = 2.2 + 1.2 * Math.cos(orbitAng);
-    double y = 4.1 + 1.8 * Math.sin(orbitAng);
-    double heading = orbitAng + Math.PI / 2.0;
+    double x = 6.07 - 1.2 * Math.cos(orbitAng);
+    double y = -0.065 - 1.8 * Math.sin(orbitAng);
+    double heading = orbitAng - Math.PI / 2.0;
     Pose2d nextTruth = new Pose2d(x, y, new Rotation2d(heading));
 
     // Simulate slight odometry drift vs. ground truth

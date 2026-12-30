@@ -11,18 +11,18 @@ A flat floor and perfect tires hide problems. YACS calculates how a bump tilts t
 {% step %}
 ### Describe the floor
 
-Add every bump and ramp in field coordinates. All numbers are in meters:
+Add every bump and ramp in field coordinates, from the center of the field with X toward the blue wall. All numbers are in meters:
 
 ```java
 TerrainBumpHeightmap floor =
     new TerrainBumpHeightmap()
-        .addCableProtector("cable", 3.0, 0.0, 3.4, 8.0, 0.04)
+        .addCableProtector("cable", 3.0, -4.0, 3.4, 4.0, 0.04)
         .addRampX("ramp", 6.0, 2.0, 7.0, 4.0, 0.15);
 ```
 
-The four numbers after the name are two corners: smallest X and Y, then largest X and Y. The last number is the height. A ramp rises along X and ends in a sharp edge.
+The four numbers after the name are two corners: smallest X and Y, then largest X and Y. The last number is the height. A ramp rises along X, so toward the blue wall, and ends in a sharp edge.
 
-**Check it:** `floor.heightAt(3.2, 4.0)` returns `0.04`, the top of the cable protector.
+**Check it:** `floor.heightAt(3.2, 0.0)` returns `0.04`, the top of the cable protector.
 
 **If it does not work:** If you get `0.0`, the point is outside. Compare X and Y with the corners.
 {% endstep %}

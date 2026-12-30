@@ -23,7 +23,7 @@ In PowerShell, from the main folder of the repository:
 ```powershell
 cd examples\commands3\gears_2181_2027
 .\setup_gears_2181.ps1
-.\gradlew run --refresh-dependencies "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
+.\gradlew run --refresh-dependencies "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027\jdk"
 ```
 
 Build the library first, as described in [the list of examples](../../README.md#before-the-first-run).

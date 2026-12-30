@@ -161,7 +161,8 @@ public final class ObbCollisionDetector {
    * @param componentBox Local bounds of the component.
    * @param componentPose Robot-frame pose of the component.
    * @param allowedEnvelope Legal axis-aligned extension envelope in meters.
-   * @return Maximum violation distance in meters if breached, or empty if within bounds.
+   * @return Maximum violation distance in meters if breached, infinity if the pose is not a number,
+   *     or empty if within bounds.
    */
   public static OptionalDouble testEnvelopeViolation(
       BoundingBox3d componentBox, Pose3d componentPose, BoundingBox3d allowedEnvelope) {
@@ -387,7 +388,9 @@ public final class ObbCollisionDetector {
     double rA = Math.sqrt(eAx * eAx + eAy * eAy + eAz * eAz);
     double rB = Math.sqrt(eBx * eBx + eBy * eBy + eBz * eBz);
     double rSum = rA + rB;
-    if (tx * tx + ty * ty + tz * tz > rSum * rSum + 1e-12) {
+    // Written so that a NaN pose is rejected too. Every comparison below is false for NaN, which would
+    // report an infinite overlap.
+    if (!(tx * tx + ty * ty + tz * tz <= rSum * rSum + 1e-12)) {
       return -1.0;
     }
 
@@ -547,6 +550,8 @@ public final class ObbCollisionDetector {
           double wx = px + r00 * lx + r01 * ly + r02 * lz;
           double wy = py + r10 * lx + r11 * ly + r12 * lz;
           double wz = pz + r20 * lx + r21 * ly + r22 * lz;
+          // A corner without a position is not inside the envelope.
+          if (Double.isNaN(wx + wy + wz)) return Double.POSITIVE_INFINITY;
           double v;
           if ((v = env.minX() - wx) > maxViolation) maxViolation = v;
           if ((v = wx - env.maxX()) > maxViolation) maxViolation = v;

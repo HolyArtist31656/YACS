@@ -6,6 +6,10 @@ Single CAD source of truth producing:
   2. PathPlanner deploy/pathplanner/navgrid.json (2D inflated occupancy grid)
   3. YACSim 3D Field OBB manifest (yacsim-field.json) for ProjectilePhysicsSim
 
+The spec is measured from the blue corner unless it says "fieldOrigin": "CENTER_RED".
+yacsim-field.json is written from the center of the field, as in WPILib 2027. The files
+for YAECE, PathPlanner and YAPS are always written from the blue corner.
+
 Zero third-party Python dependencies required (pure Python 3.10+ stdlib).
 """
 
@@ -14,7 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +27,10 @@ FIELD_DIMENSIONS_METERS: dict[str, tuple[float, float]] = {
     "ANDYMARK": (16.513048, 8.042656),  # 54 ft + 2.12 in x 26 ft + 4.64 in
     "WELDED": (16.540480, 8.069580),    # 54 ft + 3.20 in x 26 ft + 5.70 in
 }
+
+# CENTER_RED: center of the field, +X toward the blue wall (WPILib 2027).
+# BLUE: right-hand corner of the blue wall, +X toward the red wall (WPILib up to 2026).
+FIELD_ORIGINS = ("CENTER_RED", "BLUE")
 
 
 @dataclass(frozen=True)
@@ -50,6 +58,26 @@ def intersects_height_band(box: FieldBox3d, z_min: float, z_max: float) -> bool:
     return box.max_xyz[2] >= z_min and box.min_xyz[2] <= z_max
 
 
+def require_choice(value: Any, choices: tuple[str, ...] | dict[str, Any], what: str) -> str:
+    if value not in choices:
+        raise ValueError(f"Unknown {what} {value!r}. Use one of: {', '.join(choices)}.")
+    return str(value)
+
+
+def swap_field_origin(boxes: list[FieldBox3d], field_type: str) -> list[FieldBox3d]:
+    """Converts boxes between BLUE and CENTER_RED. The same half turn works in both directions."""
+    length_m, width_m = FIELD_DIMENSIONS_METERS[field_type]
+    mid_x, mid_y = length_m / 2.0, width_m / 2.0
+    return [
+        replace(
+            b,
+            min_xyz=(mid_x - b.max_xyz[0], mid_y - b.max_xyz[1], b.min_xyz[2]),
+            max_xyz=(mid_x - b.min_xyz[0], mid_y - b.min_xyz[1], b.max_xyz[2]),
+        )
+        for b in boxes
+    ]
+
+
 def classify_part_name(name: str) -> tuple[str, bool]:
     upper = name.upper()
     if upper.startswith("SCORING_SITE_") or "TARGET" in upper or "HUB_OPENING" in upper:
@@ -61,10 +89,11 @@ def classify_part_name(name: str) -> tuple[str, bool]:
     return ("OBSTACLE", False)
 
 
-def load_field_spec(spec_path: Path) -> tuple[str, list[FieldBox3d]]:
-    """Loads a field geometry JSON spec (exported from Onshape or authored manually)."""
+def load_field_spec(spec_path: Path) -> tuple[str, str, list[FieldBox3d]]:
+    """Loads a field geometry JSON spec. Returns the season name, the origin and the boxes."""
     raw = json.loads(spec_path.read_text(encoding="utf-8"))
     season_name = str(raw.get("seasonName", spec_path.stem))
+    origin = require_choice(raw.get("fieldOrigin", "BLUE"), FIELD_ORIGINS, "fieldOrigin")
     boxes: list[FieldBox3d] = []
     for item in raw.get("parts", []):
         name = str(item["name"])
@@ -74,7 +103,7 @@ def load_field_spec(spec_path: Path) -> tuple[str, list[FieldBox3d]]:
         mn = tuple(float(v) for v in item["minMeters"])
         mx = tuple(float(v) for v in item["maxMeters"])
         boxes.append(FieldBox3d(name=name, category=cat, min_xyz=mn, max_xyz=mx, scoring_target=is_target))
-    return season_name, boxes
+    return season_name, origin, boxes
 
 
 def build_yaece_season_config(
@@ -182,10 +211,21 @@ def build_pathplanner_navgrid(
     }
 
 
-def build_yacsim_field_manifest(season_name: str, boxes: list[FieldBox3d]) -> dict[str, Any]:
+def build_yacsim_field_manifest(
+    season_name: str,
+    blue_boxes: list[FieldBox3d],
+    field_origin: str = "CENTER_RED",
+    field_type: str = "WELDED",
+) -> dict[str, Any]:
+    require_choice(field_origin, FIELD_ORIGINS, "fieldOrigin")
+    length_m, width_m = FIELD_DIMENSIONS_METERS[field_type]
+    boxes = blue_boxes if field_origin == "BLUE" else swap_field_origin(blue_boxes, field_type)
     return {
         "schemaVersion": "1.0",
         "seasonName": season_name,
+        "fieldOrigin": field_origin,
+        "fieldLengthMeters": round(length_m, 6),
+        "fieldWidthMeters": round(width_m, 6),
         "obstacles": [
             {
                 "name": b.name,
@@ -228,32 +268,43 @@ def export_all(
     out_dir: Path,
     node_size_meters: float = 0.25,
     robot_radius_meters: float = 0.45,
+    field_origin: str = "CENTER_RED",
+    field_type: str = "WELDED",
 ) -> dict[str, Path]:
-    season_name, boxes = load_field_spec(spec_path)
+    require_choice(field_origin, FIELD_ORIGINS, "fieldOrigin")
+    require_choice(field_type, FIELD_DIMENSIONS_METERS, "field type")
+    season_name, spec_origin, spec_boxes = load_field_spec(spec_path)
+    # The two field sizes have different centers, so convert a centered spec once per size.
+    blue_boxes = {
+        t: spec_boxes if spec_origin == "BLUE" else swap_field_origin(spec_boxes, t)
+        for t in FIELD_DIMENSIONS_METERS
+    }
     out_dir.mkdir(parents=True, exist_ok=True)
     outputs: dict[str, Path] = {}
 
-    for field_type in ("ANDYMARK", "WELDED"):
+    for variant, boxes in blue_boxes.items():
         season_cfg = build_yaece_season_config(
-            season_name, field_type, boxes, robot_radius_meters=0.0
+            season_name, variant, boxes, robot_radius_meters=0.0
         )
-        p_season = out_dir / f"yaece-season-{field_type.lower()}.json"
+        p_season = out_dir / f"yaece-season-{variant.lower()}.json"
         p_season.write_text(json.dumps(season_cfg, indent=2) + "\n", encoding="utf-8")
-        outputs[f"yaece_{field_type.lower()}"] = p_season
+        outputs[f"yaece_{variant.lower()}"] = p_season
 
     navgrid = build_pathplanner_navgrid(
-        "ANDYMARK", boxes, node_size_meters=node_size_meters, robot_radius_meters=robot_radius_meters
+        "ANDYMARK", blue_boxes["ANDYMARK"], node_size_meters=node_size_meters, robot_radius_meters=robot_radius_meters
     )
     p_nav = out_dir / "navgrid.json"
     p_nav.write_text(json.dumps(navgrid, indent=2) + "\n", encoding="utf-8")
     outputs["navgrid"] = p_nav
 
-    yacsim_field = build_yacsim_field_manifest(season_name, boxes)
+    yacsim_field = build_yacsim_field_manifest(
+        season_name, blue_boxes[field_type], field_origin, field_type
+    )
     p_field = out_dir / "yacsim-field.json"
     p_field.write_text(json.dumps(yacsim_field, indent=2) + "\n", encoding="utf-8")
     outputs["yacsim_field"] = p_field
     p_yaps = out_dir / "yaps-field.json"
-    p_yaps.write_text(json.dumps(build_yaps_field_manifest(season_name, boxes), indent=2) + "\n", encoding="utf-8")
+    p_yaps.write_text(json.dumps(build_yaps_field_manifest(season_name, blue_boxes["WELDED"]), indent=2) + "\n", encoding="utf-8")
     outputs["yaps_field"] = p_yaps
     return outputs
 
@@ -266,8 +317,12 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path, help="Output directory.")
     parser.add_argument("--node-size", type=float, default=0.25, help="PathPlanner navgrid cell size (m).")
     parser.add_argument("--robot-radius", type=float, default=0.45, help="Robot inflation radius for navgrid (m).")
+    parser.add_argument("--field-origin", choices=FIELD_ORIGINS, default="CENTER_RED", help="Origin of yacsim-field.json.")
+    parser.add_argument("--field-type", choices=tuple(FIELD_DIMENSIONS_METERS), default="WELDED", help="Field size of yacsim-field.json.")
     args = parser.parse_args()
-    outputs = export_all(args.spec, args.out, args.node_size, args.robot_radius)
+    outputs = export_all(
+        args.spec, args.out, args.node_size, args.robot_radius, args.field_origin, args.field_type
+    )
     for k, v in outputs.items():
         print(f"Wrote {k}: {v}")
 

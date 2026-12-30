@@ -26,11 +26,11 @@ Build the library first, then download the 3D models. The commands are for Power
 
 ```powershell
 cd ..\..\..\vendordep
-.\gradlew publish generateVendordepJson "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
+.\gradlew publish generateVendordepJson "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027\jdk"
 
 cd ..\examples\commands3\darwin_6328_manifest_2027
 .\setup_darwin_manifest_cad.ps1
-.\gradlew run --refresh-dependencies "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027_alpha7\jdk"
+.\gradlew run --refresh-dependencies "-Dorg.gradle.java.home=C:\Users\Public\wpilib\2027\jdk"
 ```
 
 The program creates two things in the folder `advantagescope-assets`:

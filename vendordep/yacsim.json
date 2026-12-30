@@ -2,7 +2,7 @@
     "fileName": "yacsim.json",
     "name": "Yet Another CAD Simulator",
     "version": "${version}",
-    "wpilibYear": "2027_alpha7",
+    "wpilibVersion": "2027.1-1",
     "uuid": "${uuid}",
     "mavenUrls": [
         "https://holyartist31656.github.io/YACS/maven/releases/"

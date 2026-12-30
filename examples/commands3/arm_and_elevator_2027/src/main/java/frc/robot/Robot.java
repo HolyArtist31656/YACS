@@ -33,7 +33,7 @@ public class Robot extends TimedRobot {
   }
 
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     simNotifier = new Notifier(superstructure::simulationPeriodic);
     simNotifier.startPeriodic(0.02);
   }

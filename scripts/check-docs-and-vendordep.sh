@@ -13,7 +13,7 @@ set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 
-EXPECTED_YEAR="2027_alpha7"
+EXPECTED_WPILIB="2027.1-1"
 VENDORDEP_TEMPLATE="vendordep/yacsim.json"
 VENDORDEP_SCRIPT="vendordep/vendordepJson.gradle"
 YAMS_VENDORDEP="vendordep/vendordeps/yams_commands3.json"
@@ -84,13 +84,13 @@ report "Old controller name (write SystemCore):" <"$work/found"
 search 'frc\.robot' "$work/markdown" >"$work/found"
 report "Old robot package (write first.robot):" <"$work/found"
 
-# c) Every vendordep has the WPILib year that GradleRIO accepts, under the 2027 key.
-search '"frcYear"' "$work/vendordeps" >"$work/found"
-report "The WPILib 2027 vendordep key is wpilibYear, not frcYear:" <"$work/found"
+# c) Every vendordep has the WPILib version that GradleRIO accepts, under the 2027 key.
+search '"(frcYear|wpilibYear)"' "$work/vendordeps" >"$work/found"
+report "The WPILib 2027 vendordep key is wpilibVersion, not frcYear or wpilibYear:" <"$work/found"
 while IFS= read -r file; do
-  grep -Eq "\"wpilibYear\"[[:space:]]*:[[:space:]]*\"$EXPECTED_YEAR\"" "$file" || echo "$file"
+  grep -Eq "\"wpilibVersion\"[[:space:]]*:[[:space:]]*\"$EXPECTED_WPILIB\"" "$file" || echo "$file"
 done <"$work/vendordeps" >"$work/found"
-report "wpilibYear is not $EXPECTED_YEAR:" <"$work/found"
+report "wpilibVersion is not $EXPECTED_WPILIB:" <"$work/found"
 
 # A vendordep that asks for an ID nobody has makes every robot project fail to build.
 yams_uuid=$(sed -n 's/.*"uuid"[^"]*"\([^"]*\)".*/\1/p' "$YAMS_VENDORDEP" | head -n 1)
