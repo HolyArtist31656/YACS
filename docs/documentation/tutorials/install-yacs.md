@@ -54,31 +54,13 @@ Choose **Install new libraries (online)** again and paste:
 https://holyartist31656.github.io/YACS/vendordeps/yacsim_commands3.json
 ```
 
-**Check it:** The folder `vendordeps` also holds `yacsim_commands3.json`.
-
-**If it does not work:** Some school networks block `github.io`. Open the address in a browser to check, or use another network.
-{% endstep %}
-
-{% step %}
-### Correct the YAMS ID
-
-Every vendordep has an ID. YACS `2027.6.6-alpha8` and older versions ask for a YAMS ID that does not exist, so the build stops.
-
-Open `vendordeps/yacsim_commands3.json`. If you find the first ID, replace it with the second one:
-
-```text
-a1051e86-a979-4880-a28b-a0d5362d1d97
-9eadd383-6bdc-4107-957a-b50cd3146f17
-```
-
-If the first ID is not in the file, your version already has the fix.
-
-**Check it:** Run **WPILib: Build Robot Code**. The build succeeds.
+**Check it:** The folder `vendordeps` also holds `yacsim_commands3.json`. Run **WPILib: Build Robot Code**. The build succeeds.
 
 **If it does not work:**
 
-* **`Conflicting Vendor Dependency`**: The message ends with the name of the library that is missing. If it names YAMS, check the ID again.
+* **`Conflicting Vendor Dependency`**: YACS `2027.6.6-alpha8` and older versions ask for a wrong YAMS ID. [Correct the YAMS ID](troubleshooting.md#correct-the-yams-id).
 * **`Could not resolve yacsim:YACSim-core`**: The computer is offline. Build once with internet.
+* **The address does not load**: Some school networks block `github.io`. Open the address in a browser to check, or use another network.
 {% endstep %}
 {% endstepper %}
 
@@ -86,4 +68,4 @@ Your project is ready. [Your first CAD simulation](first-cad-sim/README.md) puts
 
 ## Updates
 
-Run **WPILib: Manage Vendor Libraries** and choose **Check for updates (online)**. The [Changelog](../../changelog/README.md) lists what changed. If an update brings the old ID back, correct it again.
+Run **WPILib: Manage Vendor Libraries** and choose **Check for updates (online)**. The [Changelog](../../changelog/README.md) lists what changed. If the build stops after an update, see [Troubleshooting](troubleshooting.md#it-does-not-build).

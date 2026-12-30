@@ -11,7 +11,7 @@ Find what you see, then work down its list. The first check is the most likely c
 
 **`Conflicting Vendor Dependency`**
 
-* YACS `2027.6.6-alpha8` and older versions ask for a wrong YAMS ID. [Correct the ID](install-yacs.md#correct-the-yams-id).
+* YACS `2027.6.6-alpha8` and older versions ask for a wrong YAMS ID. [Correct the ID](#correct-the-yams-id).
 * YAMS or Commands v3 is missing. The end of the message names the library.
 
 **`package yacsim... does not exist`**
@@ -25,6 +25,21 @@ Find what you see, then work down its list. The first check is the most likely c
 **`Missing call to coroutine.yield() inside loop`**
 
 * A loop in a command has to call `coroutine.yield()`. Without it, the whole robot stops.
+
+### Correct the YAMS ID
+
+Every vendordep has an ID. YACS `2027.6.6-alpha8` and older versions ask for a YAMS ID that does not exist, so the build stops.
+
+Open `vendordeps/yacsim_commands3.json`. If you find the first ID, replace it with the second one:
+
+```text
+a1051e86-a979-4880-a28b-a0d5362d1d97
+9eadd383-6bdc-4107-957a-b50cd3146f17
+```
+
+If the first ID is not in the file, your version already has the fix. If an update brings the old ID back, correct it again.
+
+**Check it:** Run **WPILib: Build Robot Code**. The build succeeds.
 
 ## It crashes when the simulation starts
 

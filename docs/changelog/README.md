@@ -11,7 +11,7 @@ The newest version is at the top. The **Not released yet** part is in the code o
 
 **Fixed**
 
-* **YAMS ID**: The vendordep asked for a YAMS ID that does not exist, so a new project did not build. Versions up to `2027.6.6-alpha8` need [a small correction by hand](../documentation/tutorials/install-yacs.md#correct-the-yams-id).
+* **YAMS ID**: The vendordep asked for a YAMS ID that does not exist, so a new project did not build. Versions up to `2027.6.6-alpha8` need [a small correction by hand](../documentation/tutorials/troubleshooting.md#correct-the-yams-id).
 * **Score count**: `ProjectilePhysicsSim.getScoredCount()` forgot scored pieces once more than the allowed number had been launched.
 
 **Added**

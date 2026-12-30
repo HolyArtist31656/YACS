@@ -44,14 +44,9 @@ To simulate cameras and AprilTags, use YALL. To let robots push each other and p
    https://holyartist31656.github.io/YACS/vendordeps/yacsim_commands3.json
    ```
 
-4. **Correct the YAMS ID.** YACS `2027.6.6-alpha8` and older versions ask for a wrong ID. Open `vendordeps/yacsim_commands3.json` and replace the first ID with the second one:
+4. **Follow the first tutorial.** [Your first CAD simulation](docs/documentation/tutorials/first-cad-sim/README.md) shows a robot with a moving elevator in AdvantageScope.
 
-   ```text
-   a1051e86-a979-4880-a28b-a0d5362d1d97
-   9eadd383-6bdc-4107-957a-b50cd3146f17
-   ```
-
-5. **Follow the first tutorial.** [Your first CAD simulation](docs/documentation/tutorials/first-cad-sim/README.md) shows a robot with a moving elevator in AdvantageScope.
+If the build stops with `Conflicting Vendor Dependency`, [correct the YAMS ID](docs/documentation/tutorials/troubleshooting.md#correct-the-yams-id). YACS `2027.6.6-alpha8` and older versions need this.
 
 > **Alpha version:** WPILib 2027 and YACS are both alpha versions, and names can still change. Try an update at home, not at an event.
 
