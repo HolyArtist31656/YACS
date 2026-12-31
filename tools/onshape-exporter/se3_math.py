@@ -107,6 +107,19 @@ def mat3_mul(a: Mat3, b: Mat3) -> Mat3:
     ]
 
 
+def mat4_transform_point(t: Sequence[float], p: Sequence[float]) -> List[float]:
+    return [
+        float(t[4 * r]) * p[0] + float(t[4 * r + 1]) * p[1] + float(t[4 * r + 2]) * p[2] + float(t[4 * r + 3])
+        for r in range(3)
+    ]
+
+
+def mat3_transform_inertia(r: Mat3, inertia: Mat3) -> Mat3:
+    """Expresses an inertia tensor in rotated axes: R * I * R^T."""
+    transpose = [[r[c][k] for c in range(3)] for k in range(3)]
+    return mat3_mul(mat3_mul(r, inertia), transpose)
+
+
 def rot_axis_deg(axis: str, degrees: float) -> Mat3:
     rad = math.radians(degrees)
     c, s = math.cos(rad), math.sin(rad)

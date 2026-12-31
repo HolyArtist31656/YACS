@@ -38,6 +38,7 @@ Lengths are in meters, angles in radians, and masses in kilograms, unless the na
   * **`massKilograms`**: Required.
   * **`centerOfMassMeters`**: `[x, y, z]`.
   * **`ixxKgM2`**, **`iyyKgM2`**, **`izzKgM2`**: Moments of inertia.
+  * **`ixyKgM2`**, **`ixzKgM2`**, **`iyzKgM2`**: Products of inertia, with their sign. Default 0.
   * **`volumeCubicMeters`**: Volume of the material.
 
 ### Joint
