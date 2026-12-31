@@ -1,0 +1,26 @@
+[project]
+name = "yacsim-onshape-exporter"
+version = "0.1.0"
+description = "Onshape to YACSim exporter, with an optional MJCF collision-hull prototype"
+requires-python = ">=3.10"
+license = { text = "LGPL-3.0-or-later" }
+# The main exporter uses the standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+# CoACD is MIT licensed. The exact pin keeps the generated hulls reproducible.
+mjcf = ["coacd==1.0.14", "numpy>=1.26,<3"]
+test = ["mujoco==4.2.0", "pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = [
+  "mate_schema",
+  "mjcf_exporter",
+  "roller_glb_generator",
+  "se3_math",
+  "yacsim_onshape_exporter",
+]
