@@ -20,6 +20,7 @@ build-backend = "setuptools.build_meta"
 py-modules = [
   "mate_schema",
   "mjcf_exporter",
+  "robot_mjcf",
   "roller_glb_generator",
   "se3_math",
   "yacsim_onshape_exporter",

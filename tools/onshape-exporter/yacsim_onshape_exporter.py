@@ -522,15 +522,15 @@ class AssemblyTree:
                 if feat.get("featureType") == feature_type and not feat.get("suppressed"):
                     yield scope, feat
 
-    def mate_connectors(self) -> Iterator[Tuple[AssemblyScope, str, List[float]]]:
-        """Yields the assembly, name, and CAD-frame transform of each mate connector."""
+    def mate_connectors(self) -> Iterator[Tuple[AssemblyScope, str, List[float], OccurrencePath]]:
+        """Yields the assembly, name, CAD-frame transform, and owning instance of each mate connector."""
         for scope, feat in self.features("mateConnector"):
             fd = feat.get("featureData", {})
             cs = fd.get("mateConnectorCS") or fd.get("matedCS")
             if cs:
                 owner = scope.path + tuple(fd.get("occurrence") or [])
                 name = (fd.get("name") or "").strip()
-                yield scope, name, mat4_mul(self.transform(owner), mat4_from_mated_cs(cs))
+                yield scope, name, mat4_mul(self.transform(owner), mat4_from_mated_cs(cs)), owner
 
 
 CAMERA_NAME_PREFIXES = (
@@ -645,7 +645,7 @@ def _extract_cameras(
         })
 
     # Pass 1: Explicit camera mate connectors (highest precision optical frame)
-    for scope, raw_name, t_connector in tree.mate_connectors():
+    for scope, raw_name, t_connector, _ in tree.mate_connectors():
         if _is_camera_name(raw_name):
             add_camera(scope, raw_name, t_connector)
 
@@ -663,7 +663,7 @@ def _extract_cameras(
 
 
 def _find_robot_origin_transform(tree: AssemblyTree) -> List[float]:
-    for _, name, t_connector in tree.mate_connectors():
+    for _, name, t_connector, _ in tree.mate_connectors():
         if any(tag in name.lower() for tag in ORIGIN_CONNECTOR_NAMES):
             return mat4_invert_rigid(t_connector)
     return mat4_identity()
@@ -861,6 +861,47 @@ def _resolve_parents(tree: AssemblyTree, named: List[NamedMate], ownership: Link
     return parents
 
 
+@dataclass(frozen=True)
+class RobotLayout:
+    """The exported joints of an assembly, and the link that owns each CAD instance."""
+
+    tree: AssemblyTree
+    t_cad_to_robot: List[float]
+    named_mates: List[NamedMate]
+    ownership: LinkOwnership
+    parents: Dict[str, str]
+    joint_transforms: Dict[str, List[float]]  # Robot frame, without the ground shift.
+
+    def link_frame(self, link: str) -> List[float]:
+        """Maps the CAD frame to a joint frame, which has the axes of the robot."""
+        x, y, z = mat4_translation(self.joint_transforms[link])
+        t_joint = [1.0, 0.0, 0.0, x, 0.0, 1.0, 0.0, y, 0.0, 0.0, 1.0, z, 0.0, 0.0, 0.0, 1.0]
+        return mat4_mul(mat4_invert_rigid(t_joint), self.t_cad_to_robot)
+
+
+def resolve_layout(
+    assembly_def: Dict[str, Any],
+    only_named_mates: bool = False,
+    mate_prefix: Optional[str] = None,
+    rename_map: Optional[Dict[str, Tuple[str, Optional[str]]]] = None,
+) -> RobotLayout:
+    tree = AssemblyTree(assembly_def)
+    t_cad_to_robot = _find_robot_origin_transform(tree)
+    mates = _find_actuated_mates(tree)
+    named_mates = _select_and_name_mates(mates, only_named_mates, mate_prefix, rename_map or {})
+    ownership = LinkOwnership(tree, mates, named_mates)
+    return RobotLayout(
+        tree=tree,
+        t_cad_to_robot=t_cad_to_robot,
+        named_mates=named_mates,
+        ownership=ownership,
+        parents=_resolve_parents(tree, named_mates, ownership),
+        joint_transforms={
+            nm.name: _joint_transform(tree, nm.mate, t_cad_to_robot) for nm in named_mates
+        },
+    )
+
+
 def _measure_links(
     tree: AssemblyTree,
     ownership: LinkOwnership,
@@ -920,9 +961,8 @@ def build_manifest_from_onshape_payloads(
     properties of a part instance, in the frame of that part. Each part counts for one link only, so the
     links and the chassis add up to the robot. Without part masses, the chassis gets ``mass_props``.
     """
-    rename_map = rename_map or {}
-    tree = AssemblyTree(assembly_def)
-    t_cad_to_robot = _find_robot_origin_transform(tree)
+    layout = resolve_layout(assembly_def, only_named_mates, mate_prefix, rename_map)
+    tree, t_cad_to_robot = layout.tree, layout.t_cad_to_robot
 
     chassis_zero_pos = mat4_translation(t_cad_to_robot)
     ground_shift_z = 0.0
@@ -948,16 +988,10 @@ def build_manifest_from_onshape_payloads(
     joints: List[Dict[str, Any]] = []
     roller_color_idx = 0
 
-    mates = _find_actuated_mates(tree)
-    named_mates = _select_and_name_mates(mates, only_named_mates, mate_prefix, rename_map)
-    ownership = LinkOwnership(tree, mates, named_mates)
-    parents = _resolve_parents(tree, named_mates, ownership)
-    joint_transforms = {
-        nm.name: _joint_transform(tree, nm.mate, t_cad_to_robot) for nm in named_mates
-    }
+    parents, joint_transforms = layout.parents, layout.joint_transforms
     link_frames = {"Chassis": t_cad_to_chassis}
 
-    for next_model_idx, nm in enumerate(named_mates):
+    for next_model_idx, nm in enumerate(layout.named_mates):
         mate, child_name, forced_type = nm.mate, nm.name, nm.forced_type
         fd, mate_type = mate.data, mate.mate_type
         child_inst = tree.instances.get(mate.child_path, {})
@@ -976,7 +1010,7 @@ def build_manifest_from_onshape_payloads(
             0.0, 0.0, 1.0, origin[2],
             0.0, 0.0, 0.0, 1.0,
         ]
-        link_frames[child_name] = mat4_mul(mat4_invert_rigid(t_joint_runtime), t_cad_to_robot)
+        link_frames[child_name] = layout.link_frame(child_name)
         if parent_name in joint_transforms:
             parent_origin = mat4_translation(joint_transforms[parent_name])
             joint_origin = [round(o - p, 6) for o, p in zip(origin, parent_origin)]
@@ -1064,7 +1098,7 @@ def build_manifest_from_onshape_payloads(
     robot = _read_rigid_mass(mass_props, t_cad_to_chassis, "Chassis")
     bodies: Dict[str, RigidMass] = {}
     if link_mass_props is not None:
-        bodies = _measure_links(tree, ownership, link_mass_props, link_frames)
+        bodies = _measure_links(tree, layout.ownership, link_mass_props, link_frames)
         _warn_if_mass_differs(bodies, robot)
     if not bodies and robot is not None:
         bodies = {"Chassis": robot}
@@ -1161,6 +1195,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--rename", help="Map Onshape mate names to mechanism names/types: e.g. Revolute_1=Turret:revolute,Slider_1=Climber:prismatic")
     parser.add_argument("--roller-radius", type=float, default=0.0508, help="Default wheel/roller radius in meters for continuous joints (default 0.0508 = 2 in)")
     parser.add_argument("--gltf-yup", action="store_true", help="Apply Y-up -> Z-up (x:90, z:90) rotation for Y-up glTF exports (Onshape REST API GLTF is Z-up natively)")
+    parser.add_argument("--emit-mjcf", type=Path, metavar="XML", help="Also write the robot as MJCF for the YAPS RobotModel")
+    parser.add_argument("--belt-width", type=float, default=0.05, metavar="M", help="Width of belt_* surfaces in the MJCF (default 0.05)")
+    parser.add_argument("--belt-speed", type=float, default=0.0, metavar="M/S", help="Surface speed of belt_* from _1 to _2 in the MJCF (default 0)")
     parser.add_argument(
         "--augment-rollers",
         type=Path,
@@ -1228,6 +1265,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         link_mass_props=client.get_link_mass_properties,
     )
 
+    mjcf = None
+    if args.emit_mjcf:
+        from robot_mjcf import build_robot_mjcf
+
+        layout = resolve_layout(asm_def, args.only_named, args.prefix, parse_rename_map(args.rename))
+        try:
+            mjcf = build_robot_mjcf(manifest, layout, args.belt_width, args.belt_speed)
+        except ValueError as e:
+            print(f"Error: No MJCF for this assembly: {e}", file=sys.stderr)
+            return 1
+
     if not args.skip_glb_export:
         print(f"Exporting root assembly model.glb (resolution={args.resolution}) ...")
         client.export_assembly_gltf(args.out / "model.glb", resolution=args.resolution)
@@ -1250,6 +1298,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         f"Wrote {manifest_file} ({len(manifest['links'])} links, {len(manifest['joints'])} joints, "
         f"{len(sub_plan)} subassembly GLBs)."
     )
+    if mjcf is not None:
+        args.emit_mjcf.parent.mkdir(parents=True, exist_ok=True)
+        args.emit_mjcf.write_text(mjcf, encoding="utf-8")
+        print(f"Wrote {args.emit_mjcf}")
     return 0
 
 

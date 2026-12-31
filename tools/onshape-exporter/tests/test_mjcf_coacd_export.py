@@ -216,7 +216,7 @@ def test_cli_exports_chute_and_connector_sites(tmp_path):
     validate_mjcf(xml.read_text(), max_hulls=8)
     model = mujoco.MjModel.from_xml_path(str(xml))
     assert 1 < model.ngeom <= 8
-    assert model.site("tof_chute").pos == pytest.approx([0.0, 0.25, 0.1])
+    assert model.site("canrange_chute").pos == pytest.approx([0.0, 0.25, 0.1])
 
 
 def test_cli_writes_no_file_when_the_channel_is_blocked(tmp_path, capsys):

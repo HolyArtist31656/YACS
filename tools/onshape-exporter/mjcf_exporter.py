@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from mate_schema import NamedConnector, pair_loop_closures, parse_connectors
+from mate_schema import NamedConnector, group_numbered, parse_connectors
 
 GLTF_COMPONENT_TYPES = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 GLTF_TRIANGLES = 4
@@ -371,7 +371,7 @@ def build_mjcf(
     model_name: str = "yacsim_collision",
 ) -> str:
     """Writes one fixed body per mesh, with one collision geom per hull, and a site per connector."""
-    pair_loop_closures(connectors)
+    group_numbered(connectors, "closing")
     root = ET.Element("mujoco", model=model_name)
     ET.SubElement(root, "compiler", angle="radian")
     asset = ET.SubElement(root, "asset")

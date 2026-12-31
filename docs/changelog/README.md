@@ -4,6 +4,7 @@
 - The Onshape exporter counts each part for one link only, so the chassis and links add up to the robot mass. Before, a link included the links it carried and the chassis had the mass of the whole robot. Code that used `getLinkMass` or `getJointMomentOfInertia` for a loaded joint now has to add the carried links.
 - `CadMassProperties` and `CadManifestLoader` keep all six inertia tensor components (`ixx`, `iyy`, `izz`, `ixy`, `ixz`, `iyz`) from JSON and URDF. The six-argument constructor still works and sets the products of inertia to zero.
 - Added a prototype MJCF exporter (`tools/onshape-exporter/mjcf_exporter.py`) that splits concave hoppers, hoods, and chutes into capped convex collision hulls and stops if a hull blocks the channel.
+- `yacsim_onshape_exporter.py --emit-mjcf` writes the robot as MJCF for the YAPS `RobotModel`. Mate connectors named `roller_*`, `belt_*`, `beambreak_*`, `colorsensor_*`, `canrange_*`, `closing_*`, `piston_*`, and `channel_*` become motors, belts, sensors, loop closures, and paths.
 
 ## v2027.6.6-alpha8 (2026-11-29)
 - Added SimulatedRobotFaultModel, CadPhysicalSpecExtractor (Wave 1), and MatchDegradationSimModel (Wave 2) for online RLS and disabled-robot simulation testing.

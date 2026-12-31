@@ -65,11 +65,57 @@ python tools/onshape-exporter/mjcf_exporter.py --mesh chute.glb --emit-mjcf chut
 - Hulls thinner than 2 mm are thickened equally on both sides. Change this with `--min-wall`.
 - The mesh must be watertight. Export one solid part at a time.
 - A convex mesh stays one hull and skips CoACD.
-- `--assembly-json` reads a saved Onshape assembly definition. Mate connectors named `roller_*`, `belt_*`, `beambreak_*`, `tof_*`, `loop_*_1`, `loop_*_2`, `piston_*`, `cam_*`, and `swerve_*` become MJCF sites.
+- `--assembly-json` reads a saved Onshape assembly definition. The mate connectors of [section 4](#4-robot-mjcf-for-yaps) become MJCF sites.
 
 All bodies are fixed, in the CAD frame of the GLB. The prototype does not write joints, actuators, or loop constraints.
 
-## 4. Run Exporter Unit Tests
+## 4. Robot MJCF for YAPS
+
+`--emit-mjcf` also writes the robot as one MJCF file, with its joints, masses, motors, and sensors. The other output files stay the same. This needs no extra packages.
+
+```powershell
+python tools/onshape-exporter/yacsim_onshape_exporter.py `
+  --url "<onshape-assembly-url>" --robot-name MyRobot --out export `
+  --emit-mjcf src/main/deploy/robot.xml
+```
+
+Load it in YAPS with the root body name `robot`:
+
+```java
+RobotModel model =
+    RobotModel.fromMjcf(Filesystem.getDeployDirectory().toPath().resolve("robot.xml"), "robot");
+```
+
+Add mate connectors to the assembly in Onshape and give them these names. `<name>` is your own label. Attach each connector to the part that it moves with.
+
+| Connector | Where to put it | Result in the MJCF |
+| --- | --- | --- |
+| `roller_<name>` | Middle of a roller on a revolute mate without limits | Motor (Nm) and a cylinder that touches game pieces |
+| `belt_<name>_1`, `belt_<name>_2` | Start and end of the belt surface, with Z pointing out of the belt | Moving surface from `_1` to `_2` |
+| `beambreak_<name>` | Emitter, with Z along the beam | Distance sensor up to 0.5 m |
+| `colorsensor_<name>` | Lens, with Z pointing out | Distance sensor up to 0.1 m. It does not read colors |
+| `canrange_<name>` | Lens, with Z pointing out | Distance sensor up to 3 m |
+| `closing_<name>_1`, `closing_<name>_2` | The same pivot, once on each of the two links | Constraint that closes the linkage |
+| `piston_<name>` | Part on a slider mate | Motor (N) on that joint |
+| `piston_<name>_1`, `piston_<name>_2` | The two mounting points of a cylinder | Motor (N) that pushes the points apart |
+| `channel_<name>_1`, `_2`, `_3`... | Points along the path of a game piece | Tendon that marks the path and has no force |
+| `cam_<name>`, `swerve_<name>` | Camera or wheel module | Site that marks the position |
+
+- Every other joint gets a motor named `<joint>_motor`. All motors have a gear of 1, as `MechanismMotor` of YAPS needs.
+- For a linkage, leave out the mate that closes it and use the `closing_` connectors instead.
+- `--belt-speed` and `--belt-width` apply to all belts. The speed is fixed in the file and is 0 by default. Edit `surfacevel` to give one belt its own speed.
+- All rollers use the radius from `--roller-radius`.
+- A distance sensor reads a negative number if it hits nothing. It ignores the link that it is on.
+- `loop_` works like `closing_`, and `tof_` works like `canrange_`.
+- The export stops with an error if a moving link has no mass, or if a connector is on the wrong kind of part. Give the parts a material in Onshape.
+
+**Limits**
+
+- Only rollers and belts can touch anything. The chassis has no collision shape, so it passes through walls until you add one. Section 3 makes hulls for CAD meshes, in the CAD frame.
+- YAPS loads the sensors and tendons, but its Java API cannot read them yet.
+- `surfacevel` needs MuJoCo 4.1 or newer.
+
+## 5. Run Exporter Unit Tests
 
 ```powershell
 python -m unittest discover -s tools/onshape-exporter -p "test_*.py" -v
