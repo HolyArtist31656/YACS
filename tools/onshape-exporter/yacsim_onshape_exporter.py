@@ -35,6 +35,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tupl
 from roller_glb_generator import generate_striped_roller_glb
 from se3_math import (
     GLTF_YUP_TO_NWU_R,
+    Mat3,
     compute_zeroed_transform,
     mat3_from_mat4,
     mat3_mul,
@@ -361,59 +362,81 @@ def validate_inertia_tensor(
         raise ValueError(f"{label}: inertia tensor is not positive-definite (Sylvester), got {values}")
 
 
-def _extract_mass_props(
-    raw_mp: Optional[Dict[str, Any]],
-    t_frame_from_cad: Optional[Sequence[float]] = None,
-    label: str = "CAD",
-) -> Optional[Dict[str, Any]]:
-    """Converts Onshape mass properties to manifest form, expressed in the link frame.
+@dataclass(frozen=True)
+class RigidMass:
+    """Unrounded mass properties. The tensor is about the center of mass."""
 
-    ``t_frame_from_cad`` maps the CAD frame of the measured part or assembly to the link frame.
-    The signs of the tensor entries are kept, and the tensor is about the center of mass.
+    volume: float
+    mass: float
+    com: List[float]
+    inertia: Optional[Mat3]
+
+
+def _read_rigid_mass(
+    raw_mp: Optional[Dict[str, Any]], t_frame_from_cad: Sequence[float], label: str
+) -> Optional[RigidMass]:
+    """Reads Onshape mass properties and expresses them in the frame that ``t_frame_from_cad`` maps to.
+
+    The signs of the tensor entries are kept. Returns None for a part without mass.
     """
-    if not raw_mp:
-        return None
-    masses = raw_mp.get("mass") or []
+    masses = (raw_mp or {}).get("mass") or []
     mass_kg = float(masses[0]) if masses else 0.0
-    if mass_kg <= 0.0:
+    if raw_mp is None or mass_kg <= 0.0:
         return None
-    t = t_frame_from_cad if t_frame_from_cad is not None else mat4_identity()
     volumes = raw_mp.get("volume") or [0.0]
     centroid = [float(c) for c in (raw_mp.get("centroid") or [0.0, 0.0, 0.0])[:3]]
-    out: Dict[str, Any] = {
-        "volumeCubicMeters": round(float(volumes[0]), 9),
-        "massKilograms": round(mass_kg, 6),
-        "centerOfMassMeters": [round(c, 6) for c in mat4_transform_point(t, centroid)],
-    }
-    inertia = raw_mp.get("inertia") or []
-    if len(inertia) >= 9:
-        flat = [float(v) for v in inertia[:9]]
+    tensor: Optional[Mat3] = None
+    raw_inertia = raw_mp.get("inertia") or []
+    if len(raw_inertia) >= 9:
+        flat = [float(v) for v in raw_inertia[:9]]
         # Averaging the mirrored entries removes numerical noise only. Real asymmetry is an error.
         scale = max(abs(v) for v in flat)
         if any(abs(flat[a] - flat[b]) > 1e-6 * scale for a, b in ((1, 3), (2, 6), (5, 7))):
             raise ValueError(f"{label}: inertia tensor is not symmetric, got {flat}")
-        i = mat3_transform_inertia(mat3_from_mat4(t), [flat[0:3], flat[3:6], flat[6:9]])
+        r = mat3_transform_inertia(mat3_from_mat4(t_frame_from_cad), [flat[0:3], flat[3:6], flat[6:9]])
+        tensor = [[0.5 * (r[i][j] + r[j][i]) for j in range(3)] for i in range(3)]
+        validate_inertia_tensor(*_tensor_components(tensor), label)
+    return RigidMass(float(volumes[0]), mass_kg, mat4_transform_point(t_frame_from_cad, centroid), tensor)
+
+
+def _tensor_components(i: Mat3) -> Tuple[float, float, float, float, float, float]:
+    """Returns (ixx, iyy, izz, ixy, ixz, iyz), the order of MuJoCo ``fullinertia``."""
+    return i[0][0], i[1][1], i[2][2], i[0][1], i[0][2], i[1][2]
+
+
+def _combine_rigid_masses(parts: Sequence[RigidMass]) -> Optional[RigidMass]:
+    """Welds parts in one frame together with the parallel-axis theorem."""
+    if not parts:
+        return None
+    mass = sum(p.mass for p in parts)
+    com = [sum(p.mass * p.com[k] for p in parts) / mass for k in range(3)]
+    tensor: Optional[Mat3] = None
+    if all(p.inertia is not None for p in parts):
+        tensor = [[0.0] * 3 for _ in range(3)]
+        for p in parts:
+            d = [p.com[k] - com[k] for k in range(3)]
+            d2 = sum(v * v for v in d)
+            for i in range(3):
+                for j in range(3):
+                    steiner = (d2 if i == j else 0.0) - d[i] * d[j]
+                    tensor[i][j] += p.inertia[i][j] + p.mass * steiner
+    return RigidMass(sum(p.volume for p in parts), mass, com, tensor)
+
+
+def _mass_entry(body: Optional[RigidMass], label: str) -> Optional[Dict[str, Any]]:
+    """Rounds mass properties to manifest form."""
+    if body is None:
+        return None
+    out: Dict[str, Any] = {
+        "volumeCubicMeters": round(body.volume, 9),
+        "massKilograms": round(body.mass, 6),
+        "centerOfMassMeters": [round(c, 6) for c in body.com],
+    }
+    if body.inertia is not None:
         # 12 decimals keep the small tensors of parts that weigh a few grams.
-        ixx, iyy, izz, ixy, ixz, iyz = (
-            round(v, 12) + 0.0
-            for v in (
-                i[0][0],
-                i[1][1],
-                i[2][2],
-                0.5 * (i[0][1] + i[1][0]),
-                0.5 * (i[0][2] + i[2][0]),
-                0.5 * (i[1][2] + i[2][1]),
-            )
-        )
-        validate_inertia_tensor(ixx, iyy, izz, ixy, ixz, iyz, label)
-        out.update({
-            "ixxKgM2": ixx,
-            "iyyKgM2": iyy,
-            "izzKgM2": izz,
-            "ixyKgM2": ixy,
-            "ixzKgM2": ixz,
-            "iyzKgM2": iyz,
-        })
+        values = [round(v, 12) + 0.0 for v in _tensor_components(body.inertia)]
+        validate_inertia_tensor(*values, label)
+        out.update(zip(("ixxKgM2", "iyyKgM2", "izzKgM2", "ixyKgM2", "ixzKgM2", "iyzKgM2"), values))
     return out
 
 
@@ -682,6 +705,71 @@ def _find_actuated_mates(tree: AssemblyTree) -> List[ActuatedMate]:
     return mates
 
 
+class LinkOwnership:
+    """Assigns every CAD instance to the one link that it is welded to, or to the chassis.
+
+    An instance follows the moving instance that contains it. FASTENED mates and mate groups extend a
+    link to instances next to it. A joint that is not exported cannot move, so it also counts as a weld.
+    """
+
+    def __init__(self, tree: AssemblyTree, mates: Sequence[ActuatedMate], named: Sequence["NamedMate"]):
+        self._tree = tree
+        self._link_by_path: Dict[OccurrencePath, str] = {}
+        for nm in named:
+            if nm.mate.child_path:
+                self._link_by_path.setdefault(nm.mate.moving_path, nm.name)
+
+        exported = {id(nm.mate) for nm in named}
+        welds = list(_find_welds(tree))
+        welds += [(m.scope, m.parent_path, m.child_path) for m in mates if id(m) not in exported]
+        # Each pass assigns at least one more instance, so the loop ends.
+        while any([self._weld(*weld) for weld in welds]):
+            pass
+
+    def owner(self, path: OccurrencePath) -> str:
+        for n in range(len(path), 0, -1):
+            if path[:n] in self._link_by_path:
+                return self._link_by_path[path[:n]]
+        return "Chassis"
+
+    def _weld(self, scope: AssemblyScope, a: OccurrencePath, b: OccurrencePath) -> bool:
+        """Lets the side that is still part of the surrounding assembly join the link of the other side."""
+        surrounding = self.owner(scope.path)
+        for free, moving in ((a, b), (b, a)):
+            instance = free[: len(scope.path) + 1]
+            link = self.owner(moving)
+            if (
+                len(instance) > len(scope.path)
+                and instance not in self._link_by_path
+                and self.owner(free) == surrounding != link
+            ):
+                self._link_by_path[instance] = link
+                return True
+        return False
+
+    def parts_by_link(self) -> Dict[str, List[OccurrencePath]]:
+        """Lists the leaf instances of each link. Every leaf is in exactly one list."""
+        assemblies = {scope.path for scope in self._tree.scopes}
+        out: Dict[str, List[OccurrencePath]] = {}
+        for path in self._tree.instances:
+            if path not in assemblies:
+                out.setdefault(self.owner(path), []).append(path)
+        return out
+
+
+def _find_welds(tree: AssemblyTree) -> Iterator[Tuple[AssemblyScope, OccurrencePath, OccurrencePath]]:
+    for scope, feat in tree.features("mate"):
+        fd = feat.get("featureData", {})
+        mated = [scope.path + tuple(m.get("matedOccurrence") or []) for m in fd.get("matedEntities") or []]
+        if (fd.get("mateType") or "FASTENED").upper() == "FASTENED" and len(mated) >= 2:
+            yield scope, mated[0], mated[1]
+    for scope, feat in tree.features("mateGroup"):
+        members = feat.get("featureData", {}).get("occurrences") or []
+        paths = [scope.path + tuple(m.get("occurrence") or []) for m in members]
+        for path in paths[1:]:
+            yield scope, paths[0], path
+
+
 def _joint_transform(tree: AssemblyTree, mate: ActuatedMate, t_cad_to_robot: List[float]) -> List[float]:
     t_robot_to_parent = mat4_mul(t_cad_to_robot, tree.transform(mate.parent_path))
     return mat4_mul(t_robot_to_parent, mat4_from_mated_cs(mate.data["matedEntities"][0].get("matedCS") or {}))
@@ -754,21 +842,15 @@ def _select_and_name_mates(
     return out
 
 
-def _resolve_parents(tree: AssemblyTree, named: List[NamedMate]) -> Dict[str, str]:
+def _resolve_parents(tree: AssemblyTree, named: List[NamedMate], ownership: LinkOwnership) -> Dict[str, str]:
     """Maps each link to the link that carries it, or to the chassis."""
-    link_by_path: Dict[OccurrencePath, str] = {}
-    for nm in named:
-        if nm.mate.child_path:
-            link_by_path.setdefault(nm.mate.moving_path, nm.name)
     names = {nm.name for nm in named}
 
     parents: Dict[str, str] = {}
     for nm in named:
         path = nm.mate.parent_path
-        parent = next(
-            (link_by_path[path[:n]] for n in range(len(path), 0, -1) if path[:n] in link_by_path), None
-        )
-        if parent is None:
+        parent = ownership.owner(path)
+        if parent == "Chassis":
             inst_name = tree.instances.get(path, {}).get("name")
             parent = inst_name if inst_name in names else "Chassis"
         # A closed linkage has no tree form, so the mate that would close the loop goes to the chassis.
@@ -777,6 +859,39 @@ def _resolve_parents(tree: AssemblyTree, named: List[NamedMate]) -> Dict[str, st
             ancestor = parents.get(ancestor)
         parents[nm.name] = "Chassis" if ancestor == nm.name else parent
     return parents
+
+
+def _measure_links(
+    tree: AssemblyTree,
+    ownership: LinkOwnership,
+    measure: Callable[[Dict[str, Any]], Optional[Dict[str, Any]]],
+    frames: Dict[str, List[float]],
+) -> Dict[str, RigidMass]:
+    """Sums the parts of each link. ``frames`` maps the CAD frame of the root to each link frame."""
+    out: Dict[str, RigidMass] = {}
+    for link, paths in ownership.parts_by_link().items():
+        parts = []
+        for path in paths:
+            inst = tree.instances[path]
+            t_link_from_part = mat4_mul(frames[link], tree.transform(path))
+            label = f"{link}: {inst.get('name') or path[-1]}"
+            part = _read_rigid_mass(measure(inst), t_link_from_part, label)
+            if part is not None:
+                parts.append(part)
+        body = _combine_rigid_masses(parts)
+        if body is not None:
+            out[link] = body
+    return out
+
+
+def _warn_if_mass_differs(bodies: Dict[str, RigidMass], robot: Optional[RigidMass]) -> None:
+    total = sum(body.mass for body in bodies.values())
+    if robot is not None and abs(total - robot.mass) > 1e-3 * robot.mass:
+        print(
+            f"[Warning] The links weigh {total:.3f} kg together, but Onshape reports {robot.mass:.3f} kg for "
+            "the robot. Look for failed mass requests and for mass overrides on subassemblies.",
+            file=sys.stderr,
+        )
 
 
 def build_manifest_from_onshape_payloads(
@@ -802,7 +917,8 @@ def build_manifest_from_onshape_payloads(
     ``T_zero = (T_robot_to_joint)^-1 * T_robot_to_link``.
 
     Mates inside subassemblies are included at any depth. ``link_mass_props`` returns the Onshape mass
-    properties of an instance, in the frame of that instance.
+    properties of a part instance, in the frame of that part. Each part counts for one link only, so the
+    links and the chassis add up to the robot. Without part masses, the chassis gets ``mass_props``.
     """
     rename_map = rename_map or {}
     tree = AssemblyTree(assembly_def)
@@ -820,7 +936,6 @@ def build_manifest_from_onshape_payloads(
 
     t_cad_to_chassis = list(t_cad_to_robot)
     t_cad_to_chassis[11] += ground_shift_z
-    chassis_mp = _extract_mass_props(mass_props, t_cad_to_chassis, "Chassis")
     chassis_entry: Dict[str, Any] = {
         "name": "Chassis",
         "meshFile": "model.glb",
@@ -828,20 +943,19 @@ def build_manifest_from_onshape_payloads(
         "zeroedRotations": chassis_zero_rots,
         "collisionEnabled": True,
     }
-    if chassis_mp:
-        chassis_entry["massProperties"] = chassis_mp
 
     links: List[Dict[str, Any]] = []
     joints: List[Dict[str, Any]] = []
     roller_color_idx = 0
 
-    named_mates = _select_and_name_mates(
-        _find_actuated_mates(tree), only_named_mates, mate_prefix, rename_map
-    )
-    parents = _resolve_parents(tree, named_mates)
+    mates = _find_actuated_mates(tree)
+    named_mates = _select_and_name_mates(mates, only_named_mates, mate_prefix, rename_map)
+    ownership = LinkOwnership(tree, mates, named_mates)
+    parents = _resolve_parents(tree, named_mates, ownership)
     joint_transforms = {
         nm.name: _joint_transform(tree, nm.mate, t_cad_to_robot) for nm in named_mates
     }
+    link_frames = {"Chassis": t_cad_to_chassis}
 
     for next_model_idx, nm in enumerate(named_mates):
         mate, child_name, forced_type = nm.mate, nm.name, nm.forced_type
@@ -862,6 +976,7 @@ def build_manifest_from_onshape_payloads(
             0.0, 0.0, 1.0, origin[2],
             0.0, 0.0, 0.0, 1.0,
         ]
+        link_frames[child_name] = mat4_mul(mat4_invert_rigid(t_joint_runtime), t_cad_to_robot)
         if parent_name in joint_transforms:
             parent_origin = mat4_translation(joint_transforms[parent_name])
             joint_origin = [round(o - p, 6) for o, p in zip(origin, parent_origin)]
@@ -925,13 +1040,6 @@ def build_manifest_from_onshape_payloads(
             "zeroedRotations": zeroed_rots,
             "collisionEnabled": j_type != "continuous",
         }
-        moving_inst = tree.instances.get(mate.moving_path)
-        if link_mass_props is not None and moving_inst is not None:
-            t_robot_to_moving = mat4_mul(t_cad_to_robot, tree.transform(mate.moving_path))
-            t_joint_to_moving = mat4_mul(mat4_invert_rigid(t_joint_runtime), t_robot_to_moving)
-            link_mp = _extract_mass_props(link_mass_props(moving_inst), t_joint_to_moving, child_name)
-            if link_mp:
-                link_entry["massProperties"] = link_mp
         links.append(link_entry)
 
         joint_entry: Dict[str, Any] = {
@@ -952,6 +1060,18 @@ def build_manifest_from_onshape_payloads(
         if wheel_radius is not None:
             joint_entry["wheelRadiusMeters"] = wheel_radius
         joints.append(joint_entry)
+
+    robot = _read_rigid_mass(mass_props, t_cad_to_chassis, "Chassis")
+    bodies: Dict[str, RigidMass] = {}
+    if link_mass_props is not None:
+        bodies = _measure_links(tree, ownership, link_mass_props, link_frames)
+        _warn_if_mass_differs(bodies, robot)
+    if not bodies and robot is not None:
+        bodies = {"Chassis": robot}
+    for entry in [*links, chassis_entry]:
+        link_mp = _mass_entry(bodies.get(entry["name"]), entry["name"])
+        if link_mp:
+            entry["massProperties"] = link_mp
 
     return {
         "schemaVersion": "1.0",

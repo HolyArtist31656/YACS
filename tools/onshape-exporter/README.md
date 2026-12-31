@@ -26,14 +26,18 @@ If two placements of a subassembly contain the same mate, the names get the suba
 
 ### Mass and inertia of each link
 
-Every link gets `massProperties` from Onshape, with six signed tensor entries: `ixxKgM2`, `iyyKgM2`, `izzKgM2`, `ixyKgM2`, `ixzKgM2` and `iyzKgM2`.
+The exporter reads the mass of every part from Onshape and adds up the parts of each link. The result is `massProperties` with six signed tensor entries: `ixxKgM2`, `iyyKgM2`, `izzKgM2`, `ixyKgM2`, `ixzKgM2` and `iyzKgM2`.
 
 - The tensor is about the center of mass of the link. Its axes are the robot axes. The center of mass is measured from the joint.
 - The off-diagonal entries keep the sign that Onshape returns.
 - The export stops with an error if a tensor breaks the triangle inequality or is not positive-definite.
-- A link without a material in Onshape has no `massProperties`.
-- The mass of a link includes the links it carries, and the chassis has the mass of the whole robot. Do not add them up.
-- The Java loader reads the three diagonal entries and ignores the other three for now.
+- Each part counts for one link only, and the chassis gets the parts that no joint moves. The chassis and the links add up to the whole robot, as MuJoCo expects.
+- A link does not include the links it carries. For the gravity load or the inertia that a motor sees, add the carried links.
+- A part joins a moving link through a `FASTENED` mate, a mate group, or the subassembly it is in. A joint that you leave out with `--only-named` or `--prefix` counts as fixed.
+- A part without a material in Onshape adds no mass. A link where no part has a material has no `massProperties`.
+- The exporter prints a warning if the links differ from the robot mass in Onshape by more than 0.1%.
+- Each different part takes one Onshape API request.
+- `CadManifestLoader` in Java reads all six entries.
 
 ## 2. Offline 3D Spinning Roller Mesh Augmentation (No API Keys Needed)
 

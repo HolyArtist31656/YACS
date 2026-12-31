@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import math
 import struct
@@ -226,12 +228,13 @@ class InertiaExportTest(unittest.TestCase):
     def test_mass_belongs_to_the_instance_that_moves(self) -> None:
         measured = []
         build(turret_robot(), link_mass_props=lambda inst: measured.append(inst["name"]))
-        # The Turret mate touches only the plate, but the whole subassembly turns.
-        self.assertEqual(measured, ["TurretAsm <1>", "HoodAsm", "Flap"])
+        # Only parts are measured. A subassembly would include the links that it carries.
+        self.assertEqual(sorted(measured), ["Flap", "Frame", "Plate", "Side"])
 
     def test_tensor_and_center_of_mass_are_turned_into_robot_axes(self) -> None:
         asm_def = turret_robot()
-        asm_def["rootAssembly"]["occurrences"][1]["transform"] = pose(0.1, 0, 0.4, rot_axis_deg("z", 90.0))
+        for occurrence in asm_def["rootAssembly"]["occurrences"][1:3]:
+            occurrence["transform"] = pose(0.1, 0, 0.4, rot_axis_deg("z", 90.0))
         props = build(asm_def, link_mass_props=lambda _: mass_properties())["links"][0]["massProperties"]
         # A turn of +90 deg about Z maps X to Y and Y to -X.
         self.assertEqual(props["centerOfMassMeters"], [0.0, 0.1, 0.02])
@@ -258,12 +261,211 @@ class InertiaExportTest(unittest.TestCase):
 
     def test_export_stops_and_names_the_link_with_a_bad_tensor(self) -> None:
         bad = mass_properties({**TENSOR, "izzKgM2": 0.2})
-        with self.assertRaisesRegex(ValueError, "Turret: .*triangle"):
-            build(turret_robot(), link_mass_props=lambda _: bad)
+        with self.assertRaisesRegex(ValueError, "Turret: Plate: .*triangle"):
+            build(turret_robot(), link_mass_props=lambda i: bad if i["name"] == "Plate" else mass_properties())
         lopsided = mass_properties()
         lopsided["inertia"][1] *= -1.0
         with self.assertRaisesRegex(ValueError, "not symmetric"):
             build(turret_robot(), link_mass_props=lambda _: lopsided)
+
+
+Box = tuple[float, list[float], list[float]]  # Mass, center, and edge lengths.
+
+
+def boxes_to_mass_properties(boxes: list[Box]) -> dict:
+    """Exact Onshape-style mass properties of welded boxes with edges along the axes."""
+    mass = sum(m for m, _, _ in boxes)
+    com = [sum(m * c[k] for m, c, _ in boxes) / mass for k in range(3)]
+    tensor = [[0.0] * 3 for _ in range(3)]
+    for m, center, size in boxes:
+        d = [center[k] - com[k] for k in range(3)]
+        for i in range(3):
+            for j in range(3):
+                if i == j:
+                    a, b = (k for k in range(3) if k != i)
+                    tensor[i][i] += m * ((size[a] ** 2 + size[b] ** 2) / 12 + d[a] ** 2 + d[b] ** 2)
+                else:
+                    tensor[i][j] -= m * d[i] * d[j]
+    return {"mass": [mass], "volume": [mass / 2700], "centroid": com, "inertia": sum(tensor, [])}
+
+
+def tensor_matrix(props: dict) -> list[list[float]]:
+    xx, yy, zz, xy, xz, yz = (props[k] for k in TENSOR)
+    return [[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]]
+
+
+def symmetric_eigenvalues(matrix: list[list[float]]) -> list[float]:
+    """Eigenvalues in ascending order, from cyclic Jacobi rotations."""
+    a = [row[:] for row in matrix]
+    for _ in range(12):
+        for p, q in ((0, 1), (0, 2), (1, 2)):
+            if a[p][q] == 0.0:
+                continue
+            theta = 0.5 * math.atan2(2 * a[p][q], a[q][q] - a[p][p])
+            j = [[float(r == c) for c in range(3)] for r in range(3)]
+            j[p][p] = j[q][q] = math.cos(theta)
+            j[p][q], j[q][p] = math.sin(theta), -math.sin(theta)
+            a = mat3_mul(mat3_mul([list(col) for col in zip(*j)], a), j)
+    return sorted(a[k][k] for k in range(3))
+
+
+# Two aluminum legs and a tab. All three products of inertia differ from zero.
+L_BRACKET: list[Box] = [
+    (0.60, [0.10, 0.02, 0.005], [0.20, 0.04, 0.01]),
+    (0.30, [0.005, 0.03, 0.06], [0.01, 0.06, 0.10]),
+    (0.12, [0.18, 0.07, 0.02], [0.03, 0.05, 0.01]),
+]
+# Roots of the characteristic polynomial of the bracket, from 50-digit arithmetic.
+L_BRACKET_PRINCIPAL_INERTIA = [0.00102646148131419, 0.00573498500256278, 0.00612767116318185]
+
+
+class LBracketInertiaTest(unittest.TestCase):
+    def export(self, rotation: list) -> dict:
+        asm_def = turret_robot()
+        for occurrence in asm_def["rootAssembly"]["occurrences"][1:3]:
+            occurrence["transform"] = pose(0.1, 0, 0.4, rotation)
+        bracket = boxes_to_mass_properties(L_BRACKET)
+        return build(asm_def, link_mass_props=lambda _: bracket)["links"][0]["massProperties"]
+
+    def assert_principal(self, matrix: list[list[float]]) -> None:
+        for actual, expected in zip(symmetric_eigenvalues(matrix), L_BRACKET_PRINCIPAL_INERTIA):
+            self.assertAlmostEqual(actual, expected, delta=1e-11)
+
+    def test_rotated_bracket_keeps_the_principal_inertia(self) -> None:
+        tilted = mat3_mul(rot_axis_deg("z", 32.0), mat3_mul(rot_axis_deg("y", -18.5), rot_axis_deg("x", 71.0)))
+        for rotation in (rot_axis_deg("x", 0.0), tilted):
+            self.assert_principal(tensor_matrix(self.export(rotation)))
+
+    def test_principal_inertia_exposes_a_wrong_off_diagonal_sign(self) -> None:
+        props = self.export(rot_axis_deg("x", 0.0))
+        products = ("ixyKgM2", "ixzKgM2", "iyzKgM2")
+        # One flipped sign, or all three from the opposite sign convention, is a different body.
+        for flipped in [(key,) for key in products] + [products]:
+            wrong = {**props, **{key: -props[key] for key in flipped}}
+            with self.subTest(flipped), self.assertRaises(AssertionError):
+                self.assert_principal(tensor_matrix(wrong))
+
+    def test_quarter_turn_matches_a_bracket_modeled_in_the_turned_pose(self) -> None:
+        # Eigenvalues cannot show two flipped signs, so this compares the entries.
+        turned = [(m, [-c[1], c[0], c[2]], [s[1], s[0], s[2]]) for m, c, s in L_BRACKET]
+        expected = boxes_to_mass_properties(turned)
+        props = self.export(rot_axis_deg("z", 90.0))
+        for actual, value in zip(sum(tensor_matrix(props), []), expected["inertia"]):
+            self.assertAlmostEqual(actual, value, delta=1e-11)
+        for actual, value in zip(props["centerOfMassMeters"], expected["centroid"]):
+            self.assertAlmostEqual(actual, value, delta=1e-6)
+
+
+def fastened(parent: list[str], child: list[str]) -> dict:
+    mated = [{"matedOccurrence": parent}, {"matedOccurrence": child}]
+    return {"featureType": "mate", "featureData": {"mateType": "FASTENED", "matedEntities": mated}}
+
+
+TURRET_PARTS: dict[str, list[Box]] = {
+    "Frame": [(40.0, [0.0, 0.01, 0.1], [0.7, 0.6, 0.2])],
+    "Plate": [(5.0, [0.02, 0.0, 0.01], [0.3, 0.3, 0.02])],
+    "Side": [(1.5, [0.05, 0.03, 0.04], [0.2, 0.01, 0.15])],
+    "Flap": L_BRACKET,
+}
+
+
+class LeafMassTest(unittest.TestCase):
+    """The bodies of a MuJoCo tree have to add up to the robot, so no part may count twice."""
+
+    def link_masses(self, asm_def: dict, **options: object) -> dict[str, float]:
+        manifest = build(asm_def, link_mass_props=lambda _: mass_properties(), **options)
+        bodies = [manifest["chassis"], *manifest["links"]]
+        return {b["name"]: b["massProperties"]["massKilograms"] for b in bodies if "massProperties" in b}
+
+    def test_a_link_does_not_include_the_links_it_carries(self) -> None:
+        manifest = build(
+            turret_robot(), link_mass_props=lambda i: boxes_to_mass_properties(TURRET_PARTS[i["name"]])
+        )
+        masses = {b["name"]: b["massProperties"]["massKilograms"] for b in [manifest["chassis"], *manifest["links"]]}
+        self.assertEqual(masses, {"Chassis": 40.0, "Turret": 5.0, "Hood": 1.5, "Flap": 1.02})
+
+        def subtree_mass(link: str) -> float:
+            children = [j["childLink"] for j in manifest["joints"] if j["parentLink"] == link]
+            return masses[link] + sum(subtree_mass(child) for child in children)
+
+        self.assertAlmostEqual(subtree_mass("Chassis"), 47.52, places=9)
+        self.assertAlmostEqual(subtree_mass("Turret"), 7.52, places=9)
+
+    def test_links_add_up_to_the_whole_robot_with_the_parallel_axis_theorem(self) -> None:
+        manifest = build(
+            turret_robot(), link_mass_props=lambda i: boxes_to_mass_properties(TURRET_PARTS[i["name"]])
+        )
+        # The parts are not rotated here, so the robot is one list of boxes.
+        at = {"Frame": [0, 0, 0], "Plate": [0.1, 0, 0.4], "Side": [0.2, 0, 0.5], "Flap": [0.2, 0.05, 0.6]}
+        robot = boxes_to_mass_properties([
+            (m, [c + o for c, o in zip(center, at[name])], size)
+            for name, boxes in TURRET_PARTS.items() for m, center, size in boxes
+        ])
+        origins = {"Chassis": [0.0, 0.0, 0.0]}
+        for j in manifest["joints"]:
+            origins[j["childLink"]] = [a + b for a, b in zip(origins[j["parentLink"]], j["originMeters"])]
+        bodies = []
+        for body in [manifest["chassis"], *manifest["links"]]:
+            p = body["massProperties"]
+            com = [a + b for a, b in zip(origins[body["name"]], p["centerOfMassMeters"])]
+            bodies.append((p["massKilograms"], com, tensor_matrix(p)))
+
+        mass = sum(m for m, _, _ in bodies)
+        com = [sum(m * c[k] for m, c, _ in bodies) / mass for k in range(3)]
+        self.assertAlmostEqual(mass, robot["mass"][0], places=6)
+        for k in range(3):
+            self.assertAlmostEqual(com[k], robot["centroid"][k], places=5)
+        for i in range(3):
+            for j in range(3):
+                total = 0.0
+                for m, c, tensor in bodies:
+                    d = [c[k] - com[k] for k in range(3)]
+                    total += tensor[i][j] + m * (sum(v * v for v in d) * (i == j) - d[i] * d[j])
+                self.assertAlmostEqual(total, robot["inertia"][3 * i + j], places=4)
+
+    def test_repeated_subassembly_counts_every_placement(self) -> None:
+        # Each module has a base and a camera on the chassis, and a fork that steers.
+        self.assertEqual(
+            self.link_masses(swerve_robot()), {"Chassis": 8.0, "Module_FL_Steer": 2.0, "Module_FR_Steer": 2.0}
+        )
+
+    def test_fastened_and_grouped_parts_join_the_link_and_carry_its_children(self) -> None:
+        def robot() -> dict:
+            names = ("frame", "arm", "bracket", "motor", "claw")
+            features = [
+                {"featureType": "mateGroup", "featureData": {
+                    "occurrences": [{"occurrence": ["motor"]}, {"occurrence": ["bracket"]}]}},
+                fastened(["bracket"], ["arm"]),
+                revolute("Arm", ["frame"], ["arm"], [0, 0, 0.5]),
+                revolute("Claw", ["bracket"], ["claw"], [0.4, 0, 0.5]),
+            ]
+            return {"rootAssembly": {"instances": [{"id": n, "name": n} for n in names], "features": features}}
+
+        self.assertEqual(self.link_masses(robot()), {"Chassis": 2.0, "Arm": 6.0, "Claw": 2.0})
+        parents = {j["name"]: j["parentLink"] for j in build(robot())["joints"]}
+        self.assertEqual(parents, {"Arm": "Chassis", "Claw": "Arm"})
+
+        separate = robot()
+        separate["rootAssembly"]["features"][1]["suppressed"] = True
+        self.assertEqual(self.link_masses(separate), {"Chassis": 6.0, "Arm": 2.0, "Claw": 2.0})
+
+    def test_a_joint_that_is_not_exported_stays_on_its_parent_link(self) -> None:
+        asm_def = turret_robot()
+        asm_def["subAssemblies"][1]["features"][0]["featureData"]["name"] = "Revolute 7"
+        self.assertEqual(
+            self.link_masses(asm_def, only_named_mates=True), {"Chassis": 2.0, "Turret": 2.0, "Hood": 4.0}
+        )
+        root = asm_def["rootAssembly"]
+        root["instances"].append({"id": "roller", "name": "Roller"})
+        root["features"].append(revolute("Revolute 8", ["t", "h", "side"], ["roller"], [0, 0, 0]))
+        self.assertEqual(self.link_masses(asm_def, only_named_mates=True)["Hood"], 6.0)
+
+    def test_warns_when_the_links_do_not_add_up_to_the_robot(self) -> None:
+        for whole, warned in ((8.0, False), (9.0, True)):
+            err = io.StringIO()
+            with self.subTest(whole), contextlib.redirect_stderr(err):
+                self.link_masses(turret_robot(), mass_props={**mass_properties(), "mass": [whole]})
+                self.assertEqual("links weigh" in err.getvalue(), warned)
 
 
 class FakeClient(OnshapeRestClient):

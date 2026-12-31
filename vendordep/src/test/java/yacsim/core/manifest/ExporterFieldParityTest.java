@@ -6,8 +6,12 @@ package yacsim.core.manifest;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.wpilib.math.geometry.Translation3d;
 import yacsim.core.physics.CadMassProperties;
 import yacsim.core.physics.CadPhysicalSpecExtractor;
@@ -44,6 +48,10 @@ final class ExporterFieldParityTest {
       """
           .formatted(MASS_PROPERTIES);
 
+  private static final CadMassProperties EXPECTED_MASS =
+      new CadMassProperties(
+          0.001, 2.0, new Translation3d(0.1, 0.0, 0.02), 0.02, 0.03, 0.04, -0.004, 0.002, -0.001);
+
   @Test
   void loadsNestedJointsAndMassFromAnExportedManifest() {
     CadRobotManifest manifest = CadManifestLoader.parseJson(MANIFEST);
@@ -52,8 +60,58 @@ final class ExporterFieldParityTest {
     assertEquals("Turret", hood.parentLink());
     assertEquals(new Translation3d(0.1, 0.0, 0.1), hood.originMeters());
     CadMassProperties mass = manifest.links().get(1).massProperties().orElseThrow();
+    assertEquals(EXPECTED_MASS, mass);
+  }
+
+  @Test
+  void jsonRoundTripKeepsAllSixTensorComponents() {
+    String json = CadManifestLoader.toPrettyJson(CadManifestLoader.parseJson(MANIFEST));
+    CadRobotManifest reloaded = CadManifestLoader.parseJson(json);
+    assertEquals(EXPECTED_MASS, reloaded.links().get(0).massProperties().orElseThrow());
+  }
+
+  @Test
+  void missingProductsOfInertiaLoadAsZero() {
+    String diagonal = MANIFEST.replaceAll(",\\s*\"ixyKgM2\"[^}]*", "");
+    CadMassProperties mass =
+        CadManifestLoader.parseJson(diagonal).links().get(0).massProperties().orElseThrow();
     assertEquals(
         new CadMassProperties(0.001, 2.0, new Translation3d(0.1, 0.0, 0.02), 0.02, 0.03, 0.04),
+        mass);
+  }
+
+  @Test
+  void massOverrideScalesAllSixTensorComponents() {
+    CadMassProperties scaled = EXPECTED_MASS.withTotalMassKg(4.0);
+    assertEquals(0.04, scaled.ixxKgM2(), 1e-12);
+    assertEquals(0.06, scaled.iyyKgM2(), 1e-12);
+    assertEquals(0.08, scaled.izzKgM2(), 1e-12);
+    assertEquals(-0.008, scaled.ixyKgM2(), 1e-12);
+    assertEquals(0.004, scaled.ixzKgM2(), 1e-12);
+    assertEquals(-0.002, scaled.iyzKgM2(), 1e-12);
+  }
+
+  @Test
+  void urdfInertiaLoadsAllSixTensorComponents(@TempDir Path dir) throws IOException {
+    Path urdf = dir.resolve("robot.urdf");
+    Files.writeString(
+        urdf,
+        """
+        <robot name="Bot">
+          <link name="base_link">
+            <inertial>
+              <origin xyz="0.1 0 0.02"/>
+              <mass value="2.0"/>
+              <inertia ixx="0.02" ixy="-0.004" ixz="0.002" iyy="0.03" iyz="-0.001" izz="0.04"/>
+            </inertial>
+          </link>
+        </robot>
+        """);
+    CadMassProperties mass =
+        CadManifestLoader.loadUrdf(urdf).chassis().orElseThrow().massProperties().orElseThrow();
+    assertEquals(
+        new CadMassProperties(
+            0.0, 2.0, new Translation3d(0.1, 0.0, 0.02), 0.02, 0.03, 0.04, -0.004, 0.002, -0.001),
         mass);
   }
 

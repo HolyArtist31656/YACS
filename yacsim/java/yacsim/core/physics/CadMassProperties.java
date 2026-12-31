@@ -13,8 +13,11 @@ import org.wpilib.units.measure.MomentOfInertia;
 import yacsim.core.yams.MotionAxis;
 
 /**
- * Immutable mass, center of mass, and principal moments of inertia for a CAD component, with
- * parallel-axis theorem helpers for seeding YAMS physics simulations.
+ * Immutable mass, center of mass, and inertia tensor for a CAD component, with parallel-axis theorem
+ * helpers for seeding YAMS physics simulations.
+ *
+ * <p>The products of inertia are the signed entries of the tensor ({@code Ixy = -sum(m * x * y)}), as
+ * in URDF and MuJoCo {@code fullinertia}.
  *
  * @param volumeCubicMeters Volume in m³.
  * @param massKilograms Mass in kg.
@@ -22,6 +25,9 @@ import yacsim.core.yams.MotionAxis;
  * @param ixxKgM2 Moment of inertia about X through center of mass in kg·m².
  * @param iyyKgM2 Moment of inertia about Y through center of mass in kg·m².
  * @param izzKgM2 Moment of inertia about Z through center of mass in kg·m².
+ * @param ixyKgM2 XY entry of the inertia tensor about the center of mass in kg·m².
+ * @param ixzKgM2 XZ entry of the inertia tensor about the center of mass in kg·m².
+ * @param iyzKgM2 YZ entry of the inertia tensor about the center of mass in kg·m².
  */
 public record CadMassProperties(
     double volumeCubicMeters,
@@ -29,10 +35,43 @@ public record CadMassProperties(
     Translation3d centerOfMassMeters,
     double ixxKgM2,
     double iyyKgM2,
-    double izzKgM2) {
+    double izzKgM2,
+    double ixyKgM2,
+    double ixzKgM2,
+    double iyzKgM2) {
 
   /**
-   * Returns a copy scaled to {@code targetMassKg}, scaling principal inertia values proportionally.
+   * Creates mass properties with zero products of inertia, for bodies whose principal axes line up
+   * with the frame or whose products are unknown.
+   *
+   * @param volumeCubicMeters Volume in m³.
+   * @param massKilograms Mass in kg.
+   * @param centerOfMassMeters Center of mass in meters.
+   * @param ixxKgM2 Moment of inertia about X through center of mass in kg·m².
+   * @param iyyKgM2 Moment of inertia about Y through center of mass in kg·m².
+   * @param izzKgM2 Moment of inertia about Z through center of mass in kg·m².
+   */
+  public CadMassProperties(
+      double volumeCubicMeters,
+      double massKilograms,
+      Translation3d centerOfMassMeters,
+      double ixxKgM2,
+      double iyyKgM2,
+      double izzKgM2) {
+    this(
+        volumeCubicMeters,
+        massKilograms,
+        centerOfMassMeters,
+        ixxKgM2,
+        iyyKgM2,
+        izzKgM2,
+        0.0,
+        0.0,
+        0.0);
+  }
+
+  /**
+   * Returns a copy scaled to {@code targetMassKg}, scaling the inertia tensor proportionally.
    *
    * @param targetMassKg Positive target mass in kilograms.
    * @return Scaled {@link CadMassProperties}.
@@ -43,11 +82,27 @@ public record CadMassProperties(
     }
     if (massKilograms <= 0.0) {
       return new CadMassProperties(
-          volumeCubicMeters, targetMassKg, centerOfMassMeters, ixxKgM2, iyyKgM2, izzKgM2);
+          volumeCubicMeters,
+          targetMassKg,
+          centerOfMassMeters,
+          ixxKgM2,
+          iyyKgM2,
+          izzKgM2,
+          ixyKgM2,
+          ixzKgM2,
+          iyzKgM2);
     }
     double r = targetMassKg / massKilograms;
     return new CadMassProperties(
-        volumeCubicMeters, targetMassKg, centerOfMassMeters, ixxKgM2 * r, iyyKgM2 * r, izzKgM2 * r);
+        volumeCubicMeters,
+        targetMassKg,
+        centerOfMassMeters,
+        ixxKgM2 * r,
+        iyyKgM2 * r,
+        izzKgM2 * r,
+        ixyKgM2 * r,
+        ixzKgM2 * r,
+        iyzKgM2 * r);
   }
 
   /**

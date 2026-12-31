@@ -21,7 +21,7 @@ Immutable axis-aligned 3D bounding box in meters.
 
 ## `CadMassProperties` (`record`)
 
-Immutable mass, center of mass, and principal moments of inertia for a CAD component, with parallel-axis theorem helpers for seeding YAMS physics simulations.
+Immutable mass, center of mass, and six-component inertia tensor (`ixx`, `iyy`, `izz`, `ixy`, `ixz`, `iyz`) for a CAD component, with parallel-axis theorem helpers for seeding YAMS physics simulations.
 
 **Key constructors and methods:**
 
