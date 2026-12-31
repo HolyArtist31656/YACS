@@ -44,8 +44,36 @@ python tools/onshape-exporter/yacsim_onshape_exporter.py `
   --augment-rollers examples/commands3/darwin_6328_manifest_2027/src/main/deploy/yacsim/darwin/yacsim-robot.json
 ```
 
-## 3. Run Exporter Unit Tests
+## 3. MJCF Collision Hulls (Prototype)
+
+MuJoCo collides a mesh as its convex hull, which closes the inside of a hopper, hood, or chute. `mjcf_exporter.py` splits a concave GLB into several convex hulls, so game pieces can pass through.
+
+This part needs extra packages. The main exporter still needs none.
+
+```powershell
+pip install "./tools/onshape-exporter[mjcf]"
+python tools/onshape-exporter/mjcf_exporter.py --mesh chute.glb --emit-mjcf chute.xml --max-hulls 24
+```
+
+- `--max-hulls` caps the hulls of each mesh. The same input, settings, and CoACD version give the same XML.
+- The export stops with an error if a hull reaches more than 5 mm into open space. Raise `--max-hulls`, lower `--threshold`, or change the limit with `--max-intrusion`.
+- The depth comes from sample points, so test narrow channels with a ball in MuJoCo.
+- Hulls thinner than 2 mm are thickened equally on both sides. Change this with `--min-wall`.
+- The mesh must be watertight. Export one solid part at a time.
+- A convex mesh stays one hull and skips CoACD.
+- `--assembly-json` reads a saved Onshape assembly definition. Mate connectors named `roller_*`, `belt_*`, `beambreak_*`, `tof_*`, `loop_*_1`, `loop_*_2`, `piston_*`, `cam_*`, and `swerve_*` become MJCF sites.
+
+All bodies are fixed, in the CAD frame of the GLB. The prototype does not write joints, actuators, or loop constraints.
+
+## 4. Run Exporter Unit Tests
 
 ```powershell
 python -m unittest discover -s tools/onshape-exporter -p "test_*.py" -v
+```
+
+The MJCF tests need pytest and more packages:
+
+```powershell
+pip install "./tools/onshape-exporter[mjcf,test]"
+pytest tools/onshape-exporter
 ```

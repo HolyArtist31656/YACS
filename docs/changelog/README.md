@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added a prototype MJCF exporter (`tools/onshape-exporter/mjcf_exporter.py`) that splits concave hoppers, hoods, and chutes into capped convex collision hulls and stops if a hull blocks the channel.
+
 ## v2027.6.6-alpha8 (2026-11-29)
 - Added SimulatedRobotFaultModel, CadPhysicalSpecExtractor (Wave 1), and MatchDegradationSimModel (Wave 2) for online RLS and disabled-robot simulation testing.
 - Resolved Nov 29 8-repo line audit defects (A29-02) and added fault and match degradation GitBook how-to documentation.
