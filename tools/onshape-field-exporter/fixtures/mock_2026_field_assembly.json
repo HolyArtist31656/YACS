@@ -1,0 +1,49 @@
+{
+  "seasonName": "REBUILT_2026",
+  "fieldType": "WELDED",
+  "description": "Hand-made mock of the 2026 field. Not downloaded from Onshape.",
+  "rootAssembly": {
+    "instances": [
+      {"id": "blue01", "name": "OBSTACLE_blue_hub_base <1>", "type": "Part", "partId": "P01", "suppressed": false},
+      {"id": "red01", "name": "OBSTACLE_red_hub_base <1>", "type": "Part", "partId": "P01", "suppressed": false},
+      {"id": "blue02", "name": "SCORING_SITE_blue_hub_opening <1>", "type": "Part", "partId": "P02", "suppressed": false},
+      {"id": "red02", "name": "SCORING_SITE_red_hub_opening <1>", "type": "Part", "partId": "P02", "suppressed": false},
+      {"id": "blue03", "name": "OBSTACLE_blue_alliance_tower <1>", "type": "Part", "partId": "P03", "suppressed": false},
+      {"id": "red03", "name": "OBSTACLE_red_alliance_tower <1>", "type": "Part", "partId": "P03", "suppressed": false},
+      {"id": "blue04", "name": "OBSTACLE_blue_trench_pillar_left <1>", "type": "Part", "partId": "P04", "suppressed": false},
+      {"id": "red04", "name": "OBSTACLE_red_trench_pillar_left <1>", "type": "Part", "partId": "P04", "suppressed": false},
+      {"id": "blue05", "name": "OBSTACLE_blue_trench_pillar_right <1>", "type": "Part", "partId": "P05", "suppressed": false},
+      {"id": "red05", "name": "OBSTACLE_red_trench_pillar_right <1>", "type": "Part", "partId": "P05", "suppressed": false},
+      {"id": "blue06", "name": "TRENCH_blue_overhead_left <1>", "type": "Part", "partId": "P06", "suppressed": false},
+      {"id": "red06", "name": "TRENCH_red_overhead_left <1>", "type": "Part", "partId": "P06", "suppressed": false},
+      {"id": "blue07", "name": "TRENCH_blue_overhead_right <1>", "type": "Part", "partId": "P07", "suppressed": false},
+      {"id": "red07", "name": "TRENCH_red_overhead_right <1>", "type": "Part", "partId": "P07", "suppressed": false}
+    ],
+    "occurrences": [
+      {"path": ["blue01"], "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["red01"], "transform": [-1, 0, 0, 16.54048, 0, -1, 0, 8.06958, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["blue02"], "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["red02"], "transform": [-1, 0, 0, 16.54048, 0, -1, 0, 8.06958, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["blue03"], "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["red03"], "transform": [-1, 0, 0, 16.54048, 0, -1, 0, 8.06958, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["blue04"], "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["red04"], "transform": [-1, 0, 0, 16.54048, 0, -1, 0, 8.06958, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["blue05"], "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["red05"], "transform": [-1, 0, 0, 16.54048, 0, -1, 0, 8.06958, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["blue06"], "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["red06"], "transform": [-1, 0, 0, 16.54048, 0, -1, 0, 8.06958, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["blue07"], "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true},
+      {"path": ["red07"], "transform": [-1, 0, 0, 16.54048, 0, -1, 0, 8.06958, 0, 0, 1, 0, 0, 0, 0, 1], "hidden": false, "fixed": true}
+    ]
+  },
+  "subAssemblies": [],
+  "partBoundingBoxes": {
+    "P01": {"lowX": 4.03, "lowY": 3.43979, "lowZ": 0, "highX": 5.22, "highY": 4.62979, "highZ": 1.829},
+    "P02": {"lowX": 4.225, "lowY": 3.63479, "lowZ": 1.829, "highX": 5.025, "highY": 4.43479, "highZ": 2.2},
+    "P03": {"lowX": 0, "lowY": 3.120865, "lowZ": 0, "highX": 1.14, "highY": 4.370865, "highZ": 1.988},
+    "P04": {"lowX": 4.03, "lowY": 6.49, "lowZ": 0, "highX": 5.22, "highY": 6.79, "highZ": 1.022},
+    "P05": {"lowX": 4.03, "lowY": 1.28, "lowZ": 0, "highX": 5.22, "highY": 1.58, "highZ": 1.022},
+    "P06": {"lowX": 4.03, "lowY": 6.79, "lowZ": 0.565, "highX": 5.22, "highY": 8.06958, "highZ": 1.022},
+    "P07": {"lowX": 4.03, "lowY": 0, "lowZ": 0.565, "highX": 5.22, "highY": 1.28, "highZ": 1.022}
+  }
+}

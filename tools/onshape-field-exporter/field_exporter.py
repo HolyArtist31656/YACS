@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +89,51 @@ def load_field_spec(spec_path: Path) -> tuple[str, list[FieldBox3d]]:
         mx = tuple(float(v) for v in item["maxMeters"])
         boxes.append(FieldBox3d(name=name, category=cat, min_xyz=mn, max_xyz=mx, scoring_target=is_target))
     return season_name, boxes
+
+
+def load_spec_field_type(spec_path: Path) -> str | None:
+    """Returns the field variant that the spec was drawn on, or None if the spec does not say."""
+    raw = json.loads(spec_path.read_text(encoding="utf-8")).get("fieldType")
+    if raw is None:
+        return None
+    field_type = str(raw).upper()
+    if field_type not in FIELD_DIMENSIONS_METERS:
+        raise ValueError(f"Unknown fieldType {raw!r}. Use one of {sorted(FIELD_DIMENSIONS_METERS)}.")
+    return field_type
+
+
+def fit_boxes_to_field(boxes: list[FieldBox3d], source: str | None, target: str) -> list[FieldBox3d]:
+    """Moves boxes drawn on one field variant to the matching place on another.
+
+    Along X, each half keeps its distance to its own alliance wall. Along Y, boxes keep their
+    distance to the middle of the field. Boxes that touch a wall still touch it. With no source
+    variant, the boxes stay where they are.
+    """
+    if source is None or source == target:
+        return list(boxes)
+    touch = 1e-3
+
+    def fit(low: float, high: float, old: float, new: float, shift: float) -> tuple[float, float]:
+        new_low, new_high = low + shift, high + shift
+        if low >= -touch:
+            new_low = 0.0 if low <= touch else max(0.0, new_low)
+        if high <= old + touch:
+            new_high = new if high >= old - touch else min(new, new_high)
+        return round(new_low, 6), round(new_high, 6)
+
+    (old_l, old_w), (new_l, new_w) = FIELD_DIMENSIONS_METERS[source], FIELD_DIMENSIONS_METERS[target]
+    fitted = []
+    for b in boxes:
+        if b.max_xyz[0] <= 0.5 * old_l:
+            shift_x = 0.0
+        elif b.min_xyz[0] >= 0.5 * old_l:
+            shift_x = new_l - old_l
+        else:
+            shift_x = 0.5 * (new_l - old_l)
+        x0, x1 = fit(b.min_xyz[0], b.max_xyz[0], old_l, new_l, shift_x)
+        y0, y1 = fit(b.min_xyz[1], b.max_xyz[1], old_w, new_w, 0.5 * (new_w - old_w))
+        fitted.append(replace(b, min_xyz=(x0, y0, b.min_xyz[2]), max_xyz=(x1, y1, b.max_xyz[2])))
+    return fitted
 
 
 def build_yaece_season_config(
@@ -270,30 +315,38 @@ def export_all(
     robot_radius_meters: float = 0.45,
 ) -> dict[str, Path]:
     season_name, boxes = load_field_spec(spec_path)
+    drawn_on = load_spec_field_type(spec_path)
+    welded_boxes = fit_boxes_to_field(boxes, drawn_on, "WELDED")
     out_dir.mkdir(parents=True, exist_ok=True)
     outputs: dict[str, Path] = {}
 
     for field_type in ("ANDYMARK", "WELDED"):
         season_cfg = build_yaece_season_config(
-            season_name, field_type, boxes, robot_radius_meters=0.0
+            season_name,
+            field_type,
+            fit_boxes_to_field(boxes, drawn_on, field_type),
+            robot_radius_meters=0.0,
         )
         p_season = out_dir / f"yaece-season-{field_type.lower()}.json"
         p_season.write_text(json.dumps(season_cfg, indent=2) + "\n", encoding="utf-8")
         outputs[f"yaece_{field_type.lower()}"] = p_season
 
     navgrid = build_pathplanner_navgrid(
-        "ANDYMARK", boxes, node_size_meters=node_size_meters, robot_radius_meters=robot_radius_meters
+        "ANDYMARK",
+        fit_boxes_to_field(boxes, drawn_on, "ANDYMARK"),
+        node_size_meters=node_size_meters,
+        robot_radius_meters=robot_radius_meters,
     )
     p_nav = out_dir / "navgrid.json"
     p_nav.write_text(json.dumps(navgrid, indent=2) + "\n", encoding="utf-8")
     outputs["navgrid"] = p_nav
 
-    yacsim_field = build_yacsim_field_manifest(season_name, boxes)
+    yacsim_field = build_yacsim_field_manifest(season_name, welded_boxes)
     p_field = out_dir / "yacsim-field.json"
     p_field.write_text(json.dumps(yacsim_field, indent=2) + "\n", encoding="utf-8")
     outputs["yacsim_field"] = p_field
     p_yaps = out_dir / "yaps-field.json"
-    p_yaps.write_text(json.dumps(build_yaps_field_manifest(season_name, boxes), indent=2) + "\n", encoding="utf-8")
+    p_yaps.write_text(json.dumps(build_yaps_field_manifest(season_name, welded_boxes), indent=2) + "\n", encoding="utf-8")
     outputs["yaps_field"] = p_yaps
     return outputs
 
