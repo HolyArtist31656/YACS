@@ -21,6 +21,15 @@ The newest version is at the top. The **Not released yet** part is in the code o
 * **AdvantageScope helpers**: `AdvantageScopeComponentBridge` and `AdvantageScopeTrajectoryBridge`.
 * **Mass checks**: `CadPhysicalSpecExtractor` can reject inertia values that no real object has.
 * **YAPS field**: The field exporter also writes `yaps-field.json`.
+* **Subassemblies**: The Onshape exporter reads mates and cameras at every subassembly depth.
+* **Full inertia**: `CadMassProperties` and `CadManifestLoader` keep all six inertia values from JSON and URDF. The constructor with six arguments still works.
+* **Robot for YAPS**: `yacsim_onshape_exporter.py --emit-mjcf` writes the robot as MJCF. Mate connectors with names such as `roller_`, `belt_` and `beambreak_` become motors, belts and sensors.
+* **Collision hulls**: The prototype `mjcf_exporter.py` splits hollow parts, such as hoppers and chutes, so that game pieces fit through.
+
+**Changed**
+
+* **Mass of each link**: The Onshape exporter counts each part for one link only. Before, a link included the links it carried. If you use `getLinkMass` or `getJointMomentOfInertia` for a loaded joint, add the carried links.
+* **Bumps and Towers in `yaps-field.json`**: The Bumps are `HDPE`. Both Towers are in the file, centered on AprilTags 31 and 15, which is 0.29 m beside the middle of the alliance wall.
 
 **Documentation**
 

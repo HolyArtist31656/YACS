@@ -79,7 +79,7 @@ python tools/onshape-exporter/yacsim_onshape_exporter.py --list-mates --url "<as
 **If it does not work:**
 
 * **`Set ONSHAPE_ACCESS_KEY`**: Set both keys again in the same terminal. They are gone when you close it.
-* **A mate is missing**: It is inside a subassembly, or it has another type. Move it to the top assembly.
+* **A mate is missing**: It has another type. Mates inside subassemblies are in the list too.
 {% endstep %}
 
 {% step %}
@@ -123,9 +123,9 @@ Give this `Transform3d` to PhotonVision, Limelight or [YALL](https://github.com/
 ## What to fix by hand
 
 * **Moving parts in the chassis**: `model.glb` holds the whole assembly, so moving parts appear twice. Export the chassis alone as GLB from Onshape, and replace `model.glb` with it.
-* **Parents**: Most joints get `Chassis` as their parent. If the hood sits on the turret, change `parentLink` of the hood to `Turret`.
+* **Parents**: Check `parentLink` of every joint. If the hood sits on the turret but has `Chassis` as its parent, change it to `Turret`.
 * **Rollers**: Spinning parts get a simple striped cylinder instead of the CAD mesh. Set its size with `--roller-radius`, in meters.
-* **Mass per part**: The manifest holds the mass of the whole robot, stored with the chassis. `getLinkMass("Arm")` throws an exception. `getLinkMassOr("Arm", Kilograms.of(3))` returns your own number instead.
+* **Mass per part**: Each part counts for one link only, so the chassis and the links add up to the whole robot. A link does not include the links it carries. If no part of a link has a material in Onshape, `getLinkMass("Arm")` throws an exception. `getLinkMassOr("Arm", Kilograms.of(3))` returns your own number instead.
 * **Field of view**: The script does not know your lens. It uses the values of known camera names, such as `limelight4`, or 70 degrees. Check `fovDegrees` in the manifest.
 
 The [manifest reference](../reference/manifest-and-physics-reference.md) lists every field that you can edit by hand.

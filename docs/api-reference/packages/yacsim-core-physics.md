@@ -66,6 +66,7 @@ An **OBB** is a box that can be turned in any direction. The results are overlap
 * **`massKilograms`**: Mass.
 * **`centerOfMassMeters`**: The balance point.
 * **`ixxKgM2`**, **`iyyKgM2`**, **`izzKgM2`**: How hard it is to spin around X, Y and Z.
+* **`ixyKgM2`**, **`ixzKgM2`**, **`iyzKgM2`**: The other three values of the inertia tensor, with their sign. They are 0 if you leave them out of the constructor.
 
 **Methods**
 

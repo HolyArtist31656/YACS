@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """Onshape / CAD-to-Field Exporter for YACSim, YAECE, and PathPlanner.
 
 Single CAD source of truth producing:
@@ -23,6 +24,19 @@ FIELD_DIMENSIONS_METERS: dict[str, tuple[float, float]] = {
     "ANDYMARK": (16.513048, 8.042656),  # 54 ft + 2.12 in x 26 ft + 4.64 in
     "WELDED": (16.540480, 8.069580),    # 54 ft + 3.20 in x 26 ft + 5.70 in
 }
+
+# YAPS FieldMaterialPreset of the 2026 Bumps. HDPE gives drive wheels a wheelGripFactor of 0.42.
+BUMP_MATERIAL = "HDPE"
+
+# Tower box of season_2026_rebuilt.json in YAECE: reach from the alliance wall, width, height.
+TOWER_REACH_METERS = 1.14
+TOWER_WIDTH_METERS = 1.25
+TOWER_HEIGHT_METERS = 1.988
+
+# The Towers are not in the middle of the alliance wall. Their centers are at AprilTag 31 (blue) and
+# 15 (red). The official 2026 tag table puts these 11.370 in and 11.380 in beside the middle of the
+# welded field. This is the average (0.29 m), so that both sides are exact mirror images.
+TOWER_CENTER_OFFSET_Y_METERS = 11.375 * 0.0254
 
 
 @dataclass(frozen=True)
@@ -201,26 +215,52 @@ def build_yacsim_field_manifest(season_name: str, boxes: list[FieldBox3d]) -> di
     }
 
 
+def default_tower_boxes(field_type: str) -> list[FieldBox3d]:
+    """Returns the blue and red Tower, centered on AprilTag 31 and 15.
+
+    In field coordinates (blue origin), blue moves toward -Y and red toward +Y.
+    """
+    length_m, width_m = FIELD_DIMENSIONS_METERS[field_type]
+
+    def tower(name: str, x0: float, x1: float, center_y: float) -> FieldBox3d:
+        half_width = 0.5 * TOWER_WIDTH_METERS
+        return FieldBox3d(
+            name,
+            "OBSTACLE",
+            (round(x0, 6), round(center_y - half_width, 6), 0.0),
+            (round(x1, 6), round(center_y + half_width, 6), TOWER_HEIGHT_METERS),
+        )
+
+    middle_y = 0.5 * width_m
+    return [
+        tower("blue_alliance_tower", 0.0, TOWER_REACH_METERS, middle_y - TOWER_CENTER_OFFSET_Y_METERS),
+        tower("red_alliance_tower", length_m - TOWER_REACH_METERS, length_m, middle_y + TOWER_CENTER_OFFSET_Y_METERS),
+    ]
+
 
 def build_yaps_field_manifest(season_name: str, boxes: list[FieldBox3d], variant: str = "WELDED") -> dict[str, Any]:
     L, W = FIELD_DIMENSIONS_METERS[variant]
     ramps = [
-        {"name": "blue_south_bump", "xCenter": 4.62, "yCenter": 2.38, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
-        {"name": "blue_north_bump", "xCenter": 4.62, "yCenter": 5.69, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
-        {"name": "red_south_bump", "xCenter": round(L - 4.62, 3), "yCenter": 2.38, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
-        {"name": "red_north_bump", "xCenter": round(L - 4.62, 3), "yCenter": 5.69, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": "PLYWOOD_BUMP"},
+        {"name": "blue_south_bump", "xCenter": 4.62, "yCenter": 2.38, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": BUMP_MATERIAL},
+        {"name": "blue_north_bump", "xCenter": 4.62, "yCenter": 5.69, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": BUMP_MATERIAL},
+        {"name": "red_south_bump", "xCenter": round(L - 4.62, 6), "yCenter": 2.38, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": BUMP_MATERIAL},
+        {"name": "red_north_bump", "xCenter": round(L - 4.62, 6), "yCenter": 5.69, "lengthX": 1.12, "widthY": 1.85, "crestHeightMeters": 0.165, "material": BUMP_MATERIAL},
     ]
     funnels = [
-        {"name": "blue_hub_funnel", "alliance": "BLUE", "xCenter": 4.62, "yCenter": round(W * 0.5, 3), "rimHeightMeters": 1.83, "throatHeightMeters": 1.25, "topRadiusMeters": 0.54, "throatRadiusMeters": 0.26, "panelStiffnessNmPerRad": 220.0, "panelDampingNmsPerRad": 12.0, "material": "POLYCARBONATE"},
-        {"name": "red_hub_funnel", "alliance": "RED", "xCenter": round(L - 4.62, 3), "yCenter": round(W * 0.5, 3), "rimHeightMeters": 1.83, "throatHeightMeters": 1.25, "topRadiusMeters": 0.54, "throatRadiusMeters": 0.26, "panelStiffnessNmPerRad": 220.0, "panelDampingNmsPerRad": 12.0, "material": "POLYCARBONATE"},
+        {"name": "blue_hub_funnel", "alliance": "BLUE", "xCenter": 4.62, "yCenter": round(W * 0.5, 6), "rimHeightMeters": 1.83, "throatHeightMeters": 1.25, "topRadiusMeters": 0.54, "throatRadiusMeters": 0.26, "panelStiffnessNmPerRad": 220.0, "panelDampingNmsPerRad": 12.0, "material": "POLYCARBONATE"},
+        {"name": "red_hub_funnel", "alliance": "RED", "xCenter": round(L - 4.62, 6), "yCenter": round(W * 0.5, 6), "rimHeightMeters": 1.83, "throatHeightMeters": 1.25, "topRadiusMeters": 0.54, "throatRadiusMeters": 0.26, "panelStiffnessNmPerRad": 220.0, "panelDampingNmsPerRad": 12.0, "material": "POLYCARBONATE"},
     ]
+    obstacles = [b for b in boxes if b.category == "OBSTACLE"]
+    # Towers from the CAD spec win over the default boxes.
+    if not any("TOWER" in b.name.upper() for b in obstacles):
+        obstacles += default_tower_boxes(variant)
     return {
         "schemaVersion": "1.0", "seasonName": season_name, "variant": variant,
         "fieldLengthMeters": L, "fieldWidthMeters": W,
         "perimeter": {"allianceWallHeightMeters": 2.13, "sideWallHeightMeters": 0.51, "panelStiffnessNPerM": 18000.0, "panelDampingNsPerM": 900.0, "maxFlexMeters": 0.06, "material": "POLYCARBONATE"},
         "ramps": ramps, "funnels": funnels,
         "fuelStaging": {"neutralCols": 10, "neutralRows": 12, "spacingMeters": 0.165, "blueDepotCount": 24, "redDepotCount": 24},
-        "obstacles": [{"name": b.name, "minMeters": list(b.min_xyz), "maxMeters": list(b.max_xyz)} for b in boxes if b.category == "OBSTACLE"],
+        "obstacles": [{"name": b.name, "minMeters": list(b.min_xyz), "maxMeters": list(b.max_xyz)} for b in obstacles],
     }
 
 def export_all(

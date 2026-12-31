@@ -85,5 +85,5 @@ sim.addObstacles(FieldObstacle3d.loadFieldManifest(folder.resolve("yacsim-field.
 {% endstepper %}
 
 {% hint style="warning" %}
-`yaps-field.json` always contains the bumps and Hubs of the 2026 field, no matter what your description says. Remove them for another season.
+`yaps-field.json` always contains the bumps and Hubs of the 2026 field, no matter what your description says. It also gets the 2026 Towers if no `OBSTACLE_` name contains `tower`. Remove them for another season.
 {% endhint %}

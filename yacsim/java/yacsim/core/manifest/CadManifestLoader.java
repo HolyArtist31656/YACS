@@ -742,7 +742,10 @@ public final class CadManifestLoader {
     double ixx = optionalDouble(mp, "ixxKgM2").orElse(0.0);
     double iyy = optionalDouble(mp, "iyyKgM2").orElse(0.0);
     double izz = optionalDouble(mp, "izzKgM2").orElse(0.0);
-    return new CadMassProperties(volume, mass, com, ixx, iyy, izz);
+    double ixy = optionalDouble(mp, "ixyKgM2").orElse(0.0);
+    double ixz = optionalDouble(mp, "ixzKgM2").orElse(0.0);
+    double iyz = optionalDouble(mp, "iyzKgM2").orElse(0.0);
+    return new CadMassProperties(volume, mass, com, ixx, iyy, izz, ixy, ixz, iyz);
   }
 
   @SuppressWarnings("unchecked")
@@ -1086,14 +1089,19 @@ public final class CadManifestLoader {
         if (inOrigin != null && !inOrigin.getAttribute("xyz").isBlank()) {
           com = parseUrdfVec3(inOrigin.getAttribute("xyz"));
         }
-        double ixx = 0.0, iyy = 0.0, izz = 0.0;
+        double ixx = 0.0, iyy = 0.0, izz = 0.0, ixy = 0.0, ixz = 0.0, iyz = 0.0;
         Element inertiaEl = firstChildElement(inertial, "inertia");
         if (inertiaEl != null) {
           ixx = parseDoubleAttr(inertiaEl, "ixx", 0.0);
           iyy = parseDoubleAttr(inertiaEl, "iyy", 0.0);
           izz = parseDoubleAttr(inertiaEl, "izz", 0.0);
+          ixy = parseDoubleAttr(inertiaEl, "ixy", 0.0);
+          ixz = parseDoubleAttr(inertiaEl, "ixz", 0.0);
+          iyz = parseDoubleAttr(inertiaEl, "iyz", 0.0);
         }
-        massProps = Optional.of(new CadMassProperties(0.0, massKg, com, ixx, iyy, izz));
+        massProps =
+            Optional.of(
+                new CadMassProperties(0.0, massKg, com, ixx, iyy, izz, ixy, ixz, iyz));
       }
     }
 
@@ -1260,6 +1268,9 @@ public final class CadManifestLoader {
               mpm.put("ixxKgM2", mp.ixxKgM2());
               mpm.put("iyyKgM2", mp.iyyKgM2());
               mpm.put("izzKgM2", mp.izzKgM2());
+              mpm.put("ixyKgM2", mp.ixyKgM2());
+              mpm.put("ixzKgM2", mp.ixzKgM2());
+              mpm.put("iyzKgM2", mp.iyzKgM2());
               m.put("massProperties", mpm);
             });
     m.put("collisionEnabled", link.collisionEnabled());
