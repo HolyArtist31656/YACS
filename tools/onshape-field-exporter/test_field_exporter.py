@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """Unit tests for tools/onshape-field-exporter/field_exporter.py."""
 
 import json
@@ -7,8 +8,36 @@ from pathlib import Path
 
 from field_exporter import (
     FIELD_DIMENSIONS_METERS,
+    FieldBox3d,
+    build_yaps_field_manifest,
     export_all,
 )
+
+
+class YapsFieldParityTest(unittest.TestCase):
+    def test_bumps_are_hdpe(self) -> None:
+        ramps = build_yaps_field_manifest("REBUILT_2026", [])["ramps"]
+        self.assertEqual([r["material"] for r in ramps], ["HDPE"] * 4)
+
+    def test_welded_field_has_exact_size_and_symmetric_parts(self) -> None:
+        field = build_yaps_field_manifest("REBUILT_2026", [])
+        self.assertEqual((field["fieldLengthMeters"], field["fieldWidthMeters"]), (16.540480, 8.069580))
+        for blue, red in (field["funnels"], field["ramps"][0::2], field["ramps"][1::2]):
+            self.assertAlmostEqual(blue["xCenter"] + red["xCenter"], 16.540480, places=6)
+        self.assertAlmostEqual(field["funnels"][0]["yCenter"], 8.069580 / 2, places=6)
+
+    def test_towers_match_the_yaece_season_file(self) -> None:
+        blue, red = build_yaps_field_manifest("REBUILT_2026", [])["obstacles"]
+        # blue_tower_structure in season_2026_rebuilt.json: x 0 to 1.14, y 3.41 to 4.66, 1.988 high.
+        for actual, expected in zip(blue["minMeters"] + blue["maxMeters"], [0, 3.41, 0, 1.14, 4.66, 1.988]):
+            self.assertAlmostEqual(actual, expected, delta=0.001)
+        self.assertAlmostEqual(red["minMeters"][0], 16.540480 - 1.14, places=6)
+        self.assertEqual(red["maxMeters"][0], 16.540480)
+
+    def test_towers_of_the_cad_spec_replace_the_default_ones(self) -> None:
+        cad = FieldBox3d("OBSTACLE_blue_tower", "OBSTACLE", (0.0, 3.4, 0.0), (1.1, 4.6, 2.0))
+        obstacles = build_yaps_field_manifest("REBUILT_2026", [cad])["obstacles"]
+        self.assertEqual([o["name"] for o in obstacles], ["OBSTACLE_blue_tower"])
 
 
 class FieldExporterTest(unittest.TestCase):

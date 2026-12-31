@@ -18,6 +18,23 @@ python tools/onshape-exporter/yacsim_onshape_exporter.py `
   --out examples/commands3/darwin_6328_manifest_2027/src/main/deploy/yacsim/darwin_onshape
 ```
 
+### Mates inside subassemblies
+
+The exporter reads mates and camera connectors at every subassembly depth. A joint inside a moving subassembly gets that link as its parent.
+
+If two placements of a subassembly contain the same mate, the names get the subassembly in front, such as `Module_FL_Steer` and `Module_FR_Steer`. `--rename` accepts these names too. `--list-mates` shows which subassembly each mate is in.
+
+### Mass and inertia of each link
+
+Every link gets `massProperties` from Onshape, with six signed tensor entries: `ixxKgM2`, `iyyKgM2`, `izzKgM2`, `ixyKgM2`, `ixzKgM2` and `iyzKgM2`.
+
+- The tensor is about the center of mass of the link. Its axes are the robot axes. The center of mass is measured from the joint.
+- The off-diagonal entries keep the sign that Onshape returns.
+- The export stops with an error if a tensor breaks the triangle inequality or is not positive-definite.
+- A link without a material in Onshape has no `massProperties`.
+- The mass of a link includes the links it carries, and the chassis has the mass of the whole robot. Do not add them up.
+- The Java loader reads the three diagonal entries and ignores the other three for now.
+
 ## 2. Offline 3D Spinning Roller Mesh Augmentation (No API Keys Needed)
 
 If you already have an AdvantageScope `.glb` assembly where rollers are merged into the chassis or intake meshes (like 6328's `Robot_Darwin`), generate high-contrast, color-striped 3D spinning roller `.glb` meshes for every `continuous` joint in your `yacsim-robot.json`:

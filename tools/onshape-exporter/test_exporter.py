@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """Unit tests for YACSim Phase 2 Onshape Exporter, SE(3) Anchor Solver & Roller GLB Generator."""
 
 from __future__ import annotations
@@ -20,15 +21,291 @@ from se3_math import (
     rot_axis_deg,
 )
 from yacsim_onshape_exporter import (
+    OnshapeRestClient,
     augment_manifest_with_roller_meshes,
     build_manifest_from_onshape_payloads,
+    list_actuated_mates,
     parse_onshape_url,
+    parse_rename_map,
+    validate_inertia_tensor,
 )
 
 DARWIN_URL = (
     "https://cad.onshape.com/documents/2da573df9d139d7a1e0f08a8/"
     "w/5266e52966df9f56fcb472f0/e/15a6a42133f059b818ad5264"
 )
+
+
+def pose(x: float, y: float, z: float, r: list | None = None) -> list[float]:
+    r = r or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    return [*r[0], x, *r[1], y, *r[2], z, 0, 0, 0, 1]
+
+
+def revolute(name: str, parent: list[str], child: list[str], origin: list[float]) -> dict:
+    return {
+        "id": name,
+        "featureType": "mate",
+        "featureData": {
+            "name": name,
+            "mateType": "REVOLUTE",
+            "minLimit": -1.0,
+            "maxLimit": 1.0,
+            "matedEntities": [
+                {"matedOccurrence": parent, "matedCS": {"origin": origin, "zAxis": [0, 0, 1]}},
+                {"matedOccurrence": child},
+            ],
+        },
+    }
+
+
+def assembly_instance(inst_id: str, name: str, element: str) -> dict:
+    return {"id": inst_id, "name": name, "type": "Assembly", "documentId": "doc", "elementId": element}
+
+
+def turret_robot() -> dict:
+    """Chassis -> Turret subassembly -> Hood subassembly -> Flap, each mate in its own assembly."""
+    return {
+        "rootAssembly": {
+            "instances": [{"id": "c", "name": "Frame"}, assembly_instance("t", "TurretAsm <1>", "turret")],
+            "occurrences": [
+                {"path": ["c"], "transform": pose(0, 0, 0)},
+                {"path": ["t"], "transform": pose(0.1, 0, 0.4)},
+                {"path": ["t", "plate"], "transform": pose(0.1, 0, 0.4)},
+                {"path": ["t", "h"], "transform": pose(0.2, 0, 0.5)},
+                {"path": ["t", "h", "side"], "transform": pose(0.2, 0, 0.5)},
+                {"path": ["t", "h", "flap"], "transform": pose(0.2, 0.05, 0.6)},
+            ],
+            "features": [revolute("Turret", ["c"], ["t", "plate"], [0.1, 0, 0.4])],
+        },
+        "subAssemblies": [
+            {
+                "documentId": "doc",
+                "elementId": "turret",
+                "instances": [{"id": "plate", "name": "Plate"}, assembly_instance("h", "HoodAsm", "hood")],
+                "features": [revolute("Hood", ["plate"], ["h"], [0.1, 0, 0.1])],
+            },
+            {
+                "documentId": "doc",
+                "elementId": "hood",
+                "instances": [{"id": "side", "name": "Side"}, {"id": "flap", "name": "Flap"}],
+                "features": [revolute("Flap", ["side"], ["flap"], [0, 0.05, 0.1])],
+            },
+        ],
+    }
+
+
+def swerve_robot() -> dict:
+    """Two placements of one module assembly, each with a Steer mate and a camera."""
+    instances = [assembly_instance("fl", "Module FL", "module"), assembly_instance("fr", "Module FR", "module")]
+    occurrences = []
+    for inst_id, y in (("fl", 0.3), ("fr", -0.3)):
+        occurrences += [
+            {"path": [inst_id], "transform": pose(0.3, y, 0)},
+            {"path": [inst_id, "base"], "transform": pose(0.3, y, 0)},
+            {"path": [inst_id, "fork"], "transform": pose(0.3, y, 0.05)},
+            {"path": [inst_id, "cam"], "transform": pose(0.3, y, 0.2)},
+        ]
+    return {
+        "rootAssembly": {"instances": instances, "occurrences": occurrences, "features": []},
+        "subAssemblies": [
+            {
+                "documentId": "doc",
+                "elementId": "module",
+                "instances": [
+                    {"id": "base", "name": "Base"},
+                    {"id": "fork", "name": "Fork"},
+                    {"id": "cam", "name": "cam_ov9281"},
+                ],
+                "features": [
+                    revolute("Steer", ["base"], ["fork"], [0, 0, 0.05]),
+                    {
+                        "featureType": "mateConnector",
+                        "featureData": {
+                            "name": "cam_ov9281",
+                            "occurrence": ["cam"],
+                            "mateConnectorCS": {"origin": [0.01, 0, 0], "xAxis": [1, 0, 0], "zAxis": [0, 0, 1]},
+                        },
+                    },
+                ],
+            }
+        ],
+    }
+
+
+def build(asm_def: dict, **options: object) -> dict:
+    return build_manifest_from_onshape_payloads(
+        "TestBot", DARWIN_URL, asm_def, generate_roller_meshes=False, **options
+    )
+
+
+class NestedSubassemblyTest(unittest.TestCase):
+    def test_finds_mates_at_every_depth_and_chains_their_parents(self) -> None:
+        joints = {j["name"]: j for j in build(turret_robot())["joints"]}
+        self.assertEqual(
+            {name: j["parentLink"] for name, j in joints.items()},
+            {"Turret": "Chassis", "Hood": "Turret", "Flap": "Hood"},
+        )
+
+    def test_nested_joint_origins_are_relative_to_the_parent_joint(self) -> None:
+        joints = {j["name"]: j for j in build(turret_robot())["joints"]}
+        self.assertEqual(joints["Turret"]["originMeters"], [0.1, 0.0, 0.4])
+        # Hood pivot: (0.2, 0, 0.5) on the robot. Flap pivot: (0.2, 0.05, 0.6).
+        self.assertEqual(joints["Hood"]["originMeters"], [0.1, 0.0, 0.1])
+        self.assertEqual(joints["Flap"]["originMeters"], [0.0, 0.05, 0.1])
+
+    def test_repeated_subassembly_gets_unique_links_at_its_own_position(self) -> None:
+        joints = {j["name"]: j["originMeters"] for j in build(swerve_robot())["joints"]}
+        self.assertEqual(
+            joints,
+            {"Module_FL_Steer": [0.3, 0.3, 0.05], "Module_FR_Steer": [0.3, -0.3, 0.05]},
+        )
+
+    def test_rename_accepts_the_name_with_its_subassembly(self) -> None:
+        manifest = build(swerve_robot(), rename_map=parse_rename_map("Module_FR_Steer=FrontRight"))
+        self.assertEqual({j["name"] for j in manifest["joints"]}, {"Steer", "FrontRight"})
+
+    def test_repeated_subassembly_exports_one_camera_per_placement(self) -> None:
+        cameras = {c["name"]: c["position"] for c in build(swerve_robot())["cameras"]}
+        self.assertEqual(
+            cameras, {"ov9281": [0.31, 0.3, 0.2], "Module_FR_ov9281": [0.31, -0.3, 0.2]}
+        )
+
+    def test_suppressed_subassembly_and_mate_are_skipped(self) -> None:
+        asm_def = swerve_robot()
+        asm_def["rootAssembly"]["instances"][1]["suppressed"] = True
+        self.assertEqual([j["name"] for j in build(asm_def)["joints"]], ["Steer"])
+        asm_def["subAssemblies"][0]["features"][0]["suppressed"] = True
+        self.assertEqual(build(asm_def)["joints"], [])
+
+    def test_closed_linkage_does_not_create_a_parent_loop(self) -> None:
+        asm_def = {
+            "rootAssembly": {
+                "instances": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}],
+                "features": [
+                    revolute("First", ["b"], ["a"], [0, 0, 0]),
+                    revolute("Second", ["a"], ["b"], [0, 0, 0]),
+                ],
+            }
+        }
+        parents = {j["name"]: j["parentLink"] for j in build(asm_def)["joints"]}
+        self.assertEqual(parents, {"First": "Second", "Second": "Chassis"})
+
+    def test_subassembly_name_does_not_turn_an_arm_into_a_roller(self) -> None:
+        asm_def = swerve_robot()
+        for inst in asm_def["rootAssembly"]["instances"]:
+            inst["name"] = inst["name"].replace("Module", "Shooter")
+        self.assertEqual({j["type"] for j in build(asm_def)["joints"]}, {"revolute"})
+
+    def test_mate_list_includes_nested_mates_with_their_assembly(self) -> None:
+        rows = {r["mateName"]: r for r in list_actuated_mates(turret_robot())}
+        self.assertEqual(rows["Turret"]["assemblyPath"], "")
+        self.assertEqual(rows["Flap"]["assemblyPath"], "TurretAsm_1_HoodAsm")
+        self.assertEqual(rows["Flap"]["originMeters"], [0.2, 0.05, 0.6])
+
+
+TENSOR = {"ixxKgM2": 0.02, "iyyKgM2": 0.03, "izzKgM2": 0.04, "ixyKgM2": -0.004, "ixzKgM2": 0.002, "iyzKgM2": -0.001}
+
+
+def mass_properties(tensor: dict = TENSOR) -> dict:
+    xx, yy, zz, xy, xz, yz = (tensor[k] for k in TENSOR)
+    return {
+        "mass": [2.0],
+        "volume": [0.001],
+        "centroid": [0.1, 0.0, 0.02],
+        "inertia": [xx, xy, xz, xy, yy, yz, xz, yz, zz],
+    }
+
+
+class InertiaExportTest(unittest.TestCase):
+    def test_links_and_chassis_keep_six_signed_components(self) -> None:
+        manifest = build(turret_robot(), mass_props=mass_properties(), link_mass_props=lambda _: mass_properties())
+        for link in [manifest["chassis"], *manifest["links"]]:
+            for key, expected in TENSOR.items():
+                self.assertAlmostEqual(link["massProperties"][key], expected, places=12, msg=link["name"])
+
+    def test_mass_belongs_to_the_instance_that_moves(self) -> None:
+        measured = []
+        build(turret_robot(), link_mass_props=lambda inst: measured.append(inst["name"]))
+        # The Turret mate touches only the plate, but the whole subassembly turns.
+        self.assertEqual(measured, ["TurretAsm <1>", "HoodAsm", "Flap"])
+
+    def test_tensor_and_center_of_mass_are_turned_into_robot_axes(self) -> None:
+        asm_def = turret_robot()
+        asm_def["rootAssembly"]["occurrences"][1]["transform"] = pose(0.1, 0, 0.4, rot_axis_deg("z", 90.0))
+        props = build(asm_def, link_mass_props=lambda _: mass_properties())["links"][0]["massProperties"]
+        # A turn of +90 deg about Z maps X to Y and Y to -X.
+        self.assertEqual(props["centerOfMassMeters"], [0.0, 0.1, 0.02])
+        expected = {"ixxKgM2": 0.03, "iyyKgM2": 0.02, "izzKgM2": 0.04, "ixyKgM2": 0.004, "ixzKgM2": 0.001, "iyzKgM2": 0.002}
+        for key, value in expected.items():
+            self.assertAlmostEqual(props[key], value, places=12, msg=key)
+
+    def test_small_part_inertia_is_not_rounded_to_zero(self) -> None:
+        tiny = {k: v * 1e-6 for k, v in TENSOR.items()}
+        props = build(turret_robot(), link_mass_props=lambda _: mass_properties(tiny))["links"][0]["massProperties"]
+        self.assertAlmostEqual(props["ixxKgM2"], 2e-8, places=12)
+
+    def test_validation_rejects_impossible_tensors(self) -> None:
+        validate_inertia_tensor(3.2, 3.8, 5.6, 0.12, -0.05, 0.08)
+        bad = {
+            "triangle inequality": (1.0, 1.0, 2.5, 0.0, 0.0, 0.0),
+            "Sylvester": (2.0, 2.0, 3.0, 2.5, 0.0, 0.0),
+            "strictly positive": (-1.0, 1.0, 1.0, 0.0, 0.0, 0.0),
+            "finite": (math.nan, 1.0, 1.0, 0.0, 0.0, 0.0),
+        }
+        for message, tensor in bad.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                validate_inertia_tensor(*tensor)
+
+    def test_export_stops_and_names_the_link_with_a_bad_tensor(self) -> None:
+        bad = mass_properties({**TENSOR, "izzKgM2": 0.2})
+        with self.assertRaisesRegex(ValueError, "Turret: .*triangle"):
+            build(turret_robot(), link_mass_props=lambda _: bad)
+        lopsided = mass_properties()
+        lopsided["inertia"][1] *= -1.0
+        with self.assertRaisesRegex(ValueError, "not symmetric"):
+            build(turret_robot(), link_mass_props=lambda _: lopsided)
+
+
+class FakeClient(OnshapeRestClient):
+    def __init__(self) -> None:
+        super().__init__(parse_onshape_url(DARWIN_URL), "key", "secret")
+        self.calls: list[tuple] = []
+
+    def _request(self, method, path, query=None, body=None, accept="application/json") -> bytes:
+        self.calls.append((path, query))
+        if "broken" in path:
+            raise RuntimeError("404")
+        reply = {"bodies": {"JHD": {"mass": [1.0]}}} if "/parts/" in path else {"mass": [2.0]}
+        return json.dumps(reply).encode("utf-8")
+
+
+class LinkMassRequestTest(unittest.TestCase):
+    def test_part_request_uses_version_and_configuration_once(self) -> None:
+        client = FakeClient()
+        part = {
+            "type": "Part", "documentId": "other", "documentVersion": "v9", "elementId": "e1",
+            "partId": "JHD", "fullConfiguration": "Length=2",
+        }
+        self.assertEqual(client.get_link_mass_properties(part), {"mass": [1.0]})
+        self.assertEqual(client.get_link_mass_properties(dict(part)), {"mass": [1.0]})
+        self.assertEqual(
+            client.calls,
+            [("/api/v6/parts/d/other/v/v9/e/e1/partid/JHD/massproperties", {"configuration": "Length=2"})],
+        )
+
+    def test_subassembly_in_the_same_document_uses_its_workspace(self) -> None:
+        client = FakeClient()
+        ref = client.ref
+        inst = {"type": "Assembly", "documentId": ref.did, "elementId": "hood", "configuration": "default"}
+        self.assertEqual(client.get_link_mass_properties(inst), {"mass": [2.0]})
+        self.assertEqual(
+            client.calls, [(f"/api/v6/assemblies/d/{ref.did}/w/{ref.wvmid}/e/hood/massproperties", None)]
+        )
+
+    def test_failed_request_leaves_the_link_without_mass(self) -> None:
+        client = FakeClient()
+        inst = {"type": "Assembly", "documentId": client.ref.did, "elementId": "broken"}
+        self.assertIsNone(client.get_link_mass_properties(inst))
 
 
 class OnshapeExporterTest(unittest.TestCase):

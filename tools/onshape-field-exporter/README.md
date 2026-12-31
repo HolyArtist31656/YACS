@@ -6,6 +6,8 @@ Pure-Python (zero third-party dependencies) CLI tool that turns a single 3D fiel
 2. **PathPlanner `navgrid.json`** rasterized from the exact same inflated 2D obstacle polygons.
 3. **YACSim 3D Field OBB Manifest (`yacsim-field.json`)** loadable directly via `FieldObstacle3d.loadFieldManifest(Path)` into `ProjectilePhysicsSim`.
 
+4. **YAPS field file (`yaps-field.json`)** for the 16.540480 m x 8.069580 m welded field. The Bumps are `HDPE`, which YAPS gives a wheel grip factor of 0.42. If your spec has no obstacle with `tower` in its name, the file gets both Towers with the 1.14 m reach of the YAECE season file.
+
 ## Usage
 
 ```powershell
