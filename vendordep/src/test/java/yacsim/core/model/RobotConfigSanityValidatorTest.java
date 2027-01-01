@@ -31,8 +31,7 @@ class RobotConfigSanityValidatorTest {
   }
 
   private static CadLinkManifest link(String name, CadMassProperties props) {
-    return new CadLinkManifest(
-        name, null, 1.0, null, List.of(), Optional.ofNullable(props), true);
+    return new CadLinkManifest(name, null, 1.0, null, List.of(), Optional.ofNullable(props), true);
   }
 
   private static CadJointManifest fixedJoint(String name, double moi) {
@@ -122,8 +121,7 @@ class RobotConfigSanityValidatorTest {
   @ValueSource(doubles = {Double.NaN, Double.POSITIVE_INFINITY, 500.0})
   void rejectsBadJointInertia(double moi) {
     RobotConfigSanityValidator.Report report =
-        RobotConfigSanityValidator.validate(
-            manifest(List.of(), List.of(fixedJoint("Wrist", moi))));
+        RobotConfigSanityValidator.validate(manifest(List.of(), List.of(fixedJoint("Wrist", moi))));
 
     assertEquals(1, count(report, RobotConfigSanityValidator.Code.INVALID_MOI));
   }
@@ -132,8 +130,7 @@ class RobotConfigSanityValidatorTest {
   void rejectsExcessiveTotalMass() {
     RobotConfigSanityValidator.Report report =
         RobotConfigSanityValidator.validate(
-            manifest(
-                List.of(link("A", mass(60.0, 1.0)), link("B", mass(60.0, 1.0))), List.of()));
+            manifest(List.of(link("A", mass(60.0, 1.0)), link("B", mass(60.0, 1.0))), List.of()));
 
     assertEquals(1, report.issues().size());
     assertEquals("robot", report.issues().get(0).subject());
@@ -157,8 +154,7 @@ class RobotConfigSanityValidatorTest {
     CadRobotConfig config =
         new CadRobotConfig("TestBot")
             .addComponent(
-                new CadComponentConfig(
-                    "Arm", asset().withMassPropertiesOverride(mass(-2.0, 1.0))));
+                new CadComponentConfig("Arm", asset().withMassPropertiesOverride(mass(-2.0, 1.0))));
 
     RobotConfigSanityValidator.Report report = RobotConfigSanityValidator.validate(config);
 
@@ -224,8 +220,7 @@ class RobotConfigSanityValidatorTest {
 
   @Test
   void acceptsBumpersLargerThanFrame() {
-    assertTrue(
-        RobotConfigSanityValidator.validateDimensions(0.70, 0.70, 0.85, 0.85).isValid());
+    assertTrue(RobotConfigSanityValidator.validateDimensions(0.70, 0.70, 0.85, 0.85).isValid());
   }
 
   @ParameterizedTest

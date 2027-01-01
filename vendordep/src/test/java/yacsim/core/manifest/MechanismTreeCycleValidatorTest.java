@@ -119,8 +119,7 @@ class MechanismTreeCycleValidatorTest {
 
   @Test
   void detectsLinkWithoutParentJoint() {
-    Report report =
-        validate("Chassis", List.of("Arm", "Loose"), joint("Arm", "Chassis", "Arm"));
+    Report report = validate("Chassis", List.of("Arm", "Loose"), joint("Arm", "Chassis", "Arm"));
 
     assertEquals(List.of(IssueType.ORPHAN_LINK), types(report));
     assertEquals(List.of("Loose"), report.issues().get(0).names());
