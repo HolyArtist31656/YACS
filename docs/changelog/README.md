@@ -22,6 +22,7 @@ The newest version is at the top. The **Not released yet** part is in the code o
 * **Mass checks**: `CadPhysicalSpecExtractor` can reject inertia values that no real object has.
 * **YAPS field**: The field exporter also writes `yaps-field.json`.
 <<<<<<< ours
+<<<<<<< ours
 * **Subassemblies**: The Onshape exporter reads mates and cameras at every subassembly depth.
 * **Full inertia**: `CadMassProperties` and `CadManifestLoader` keep all six inertia values from JSON and URDF. The constructor with six arguments still works.
 * **Robot for YAPS**: `yacsim_onshape_exporter.py --emit-mjcf` writes the robot as MJCF. Mate connectors with names such as `roller_`, `belt_` and `beambreak_` become motors, belts and sensors.
@@ -33,6 +34,9 @@ The newest version is at the top. The **Not released yet** part is in the code o
 * **Bumps and Towers in `yaps-field.json`**: The Bumps are `HDPE`. Both Towers are in the file, centered on AprilTags 31 and 15, which is 0.29 m beside the middle of the alliance wall.
 =======
 * **GLB check**: `GlbHeaderValidator` checks the header and size of a `.glb` file before you load it.
+>>>>>>> theirs
+=======
+* **Robot checks**: `RobotConfigSanityValidator` finds bad masses, inertia and sizes, and repeated names.
 >>>>>>> theirs
 
 **Documentation**
@@ -102,3 +106,5 @@ The newest version is at the top. The **Not released yet** part is in the code o
 They are on the [GitHub releases page](https://github.com/HolyArtist31656/YACS/releases).
 
 * **GLB check**: `GlbHeaderValidator` checks the header and size of a `.glb` file before you load it.
+
+* **Robot checks**: `RobotConfigSanityValidator` finds bad masses, inertia and sizes, and repeated names.

@@ -11,6 +11,7 @@ Start here. You load a `CadRobotConfig`, connect your mechanisms and give it to 
 * [`CadRobotSimulator`](#cadrobotsimulator): Runs it.
 * [`CadComponentConfig`](#cadcomponentconfig): One moving part.
 * [`CadRollerTelemetryConfig`](#cadrollertelemetryconfig): Speed topics for a roller.
+* [`RobotConfigSanityValidator`](#robotconfigsanityvalidator): Finds mistakes in a robot description.
 
 ## CadRobotConfig
 
@@ -98,6 +99,16 @@ Start here. You load a `CadRobotConfig`, connect your mechanisms and give it to 
 * **`withCollisionEnabled(e)`**: Check this part. On by default.
 
 **Getters:** `getName()`, `getAssetConfig()`, `getPoseSupplier()`, `getParentComponentName()`, `isCollisionEnabled()`.
+
+## RobotConfigSanityValidator
+
+Nothing calls it for you. Run it once at startup or in a unit test.
+
+* **`validate(config)`** or **`validate(manifest)`**: Checks masses, inertia, extension limits and repeated names. An overload takes `Limits`.
+* **`validateDimensions(frameLength, frameWidth, bumperLength, bumperWidth)`**: Checks sizes in meters. The bumpers must be larger than the frame.
+* **`Limits.defaults()`**: 100 kg, 50 kg*m^2 and 2 m. These catch unit mistakes and are not game rules.
+
+The result is a `Report`. Use `isValid()`, `issues()` or `throwIfInvalid()`.
 
 ## CadRollerTelemetryConfig
 
