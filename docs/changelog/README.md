@@ -19,6 +19,7 @@ The newest version is at the top. The **Not released yet** part is in the code o
 * **Balls on the floor**: `GamePieceArenaPhysicsSim` rolls and bounces many balls. Its settings are `ArenaGamePiecePhysicsConfig`, `RobotBoundaryConfig` and `IntakeFootprintConfig`.
 * **Landing areas**: `CorridorShuttlePlanner` throws a ball into the closest area.
 * **AdvantageScope helpers**: `AdvantageScopeComponentBridge` and `AdvantageScopeTrajectoryBridge`.
+* **Fewer arc updates**: `TrajectoryArcDeltaFilter` skips arcs that barely changed and limits their number of points.
 * **Mass checks**: `CadPhysicalSpecExtractor` can reject inertia values that no real object has.
 * **Mass property checks**: `CadMassPropertiesValidator` stops a part with a bad mass, a center of mass outside its box, or inertia values that no real object has.
 * **YAPS field**: The field exporter also writes `yaps-field.json`.
