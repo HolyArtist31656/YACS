@@ -13,6 +13,7 @@ A **mesh** is a 3D shape made of triangles. YACS reads `.glb`, `.gltf`, `.obj` a
 * [`MeshMetadata`](#meshmetadata): What was found in the file.
 * [`MeshFormat`](#meshformat): The file types.
 * [`GlbMerger`](#glbmerger): Combines `.glb` files.
+* [`GlbHeaderValidator`](#glbheadervalidator): Checks a `.glb` file before you load it.
 * [`CadMeshValidationException`](#cadmeshvalidationexception): The error for a bad file.
 
 ## CadAssetConfig
@@ -98,6 +99,19 @@ The URDF loader uses this class to join parts into one file.
 * **`translationMeters`**, **`rotation`**: Where to put it.
 * **`scale`**: Size factor. Normally 1.
 * **`noSimplify`**: `true` keeps every triangle in AdvantageScope.
+
+## GlbHeaderValidator
+
+Checks the start of a `.glb` file: the size, the `glTF` mark, version 2, the stated length and the first (JSON) part. It does not read the JSON or anything after it. `MeshParser` and `GlbMerger` do not call it, so call it yourself.
+
+* **`new GlbHeaderValidator()`**: Accepts up to 64 MiB (`DEFAULT_MAX_SIZE_BYTES`).
+* **`new GlbHeaderValidator(maxSizeBytes)`**: Your own size limit.
+* **`validate(path)`**, **`validate(bytes)`**: Returns a `GlbHeader`, or throws `CadMeshValidationException`.
+
+### GlbHeader
+
+* **`totalLengthBytes`**: Size of the whole file.
+* **`jsonChunkLengthBytes`**: Size of the JSON part.
 
 ## CadMeshValidationException
 
