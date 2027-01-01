@@ -14,6 +14,7 @@ A **manifest** is the `yacsim-robot.json` file that describes your robot's parts
 * [`CadJointType`](#cadjointtype): The kinds of joints.
 * [`CadUrdfOptions`](#cadurdfoptions): Cleans up a URDF export.
 * [`YacSimDiagnostic`](#yacsimdiagnostic): Shows what is not connected.
+* [`MechanismTreeCycleValidator`](#mechanismtreecyclevalidator): Checks how the parts are connected.
 
 ## CadManifestLoader
 
@@ -174,3 +175,19 @@ The result of `YamsCommands3Bridge.autoBind`.
 * **`summaryText`**: A report to print.
 
 **Method:** `allMatched()` is `true` when every mechanism found a joint. You can test it in JUnit.
+
+## MechanismTreeCycleValidator
+
+Checks that the joints form one tree that starts at the chassis. Loading a manifest does not run this check, so call it in a JUnit test.
+
+* **`validate(manifest)`**: Returns a `Report`. `isValid()` is `true` when `issues()` is empty.
+
+Each `Issue` has a `type`, the `names` involved and a `message`. The types are:
+
+* **`CYCLE`**: A part carries itself through one or more joints.
+* **`ORPHAN_LINK`**: A part has no joint, or a joint names a parent that does not exist.
+* **`MISSING_ROOT`**: The chassis hangs on a joint, or nothing is connected to a chassis.
+* **`DUPLICATE_JOINT_NAME`**: Two joints have the same name. Upper case, spaces, `_` and `-` do not count.
+* **`MULTIPLE_PARENTS`**: A part hangs on more than one joint.
+
+A part without a joint still loads, and it sits on the chassis. The validator reports it anyway, for example a linkage part that your code moves by its name.

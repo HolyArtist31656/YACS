@@ -13,8 +13,8 @@ A **mesh** is a 3D shape made of triangles. YACS reads `.glb`, `.gltf`, `.obj` a
 * [`MeshMetadata`](#meshmetadata): What was found in the file.
 * [`MeshFormat`](#meshformat): The file types.
 * [`GlbMerger`](#glbmerger): Combines `.glb` files.
+* [`GlbHeaderValidator`](#glbheadervalidator): Checks a `.glb` file before you load it.
 * [`CadMeshValidationException`](#cadmeshvalidationexception): The error for a bad file.
-* [`StepWrapperHierarchyDetector`](#stepwrapperhierarchydetector): Finds signs of a STEP conversion.
 
 ## CadAssetConfig
 
@@ -100,23 +100,18 @@ The URDF loader uses this class to join parts into one file.
 * **`scale`**: Size factor. Normally 1.
 * **`noSimplify`**: `true` keeps every triangle in AdvantageScope.
 
-## StepWrapperHierarchyDetector
+## GlbHeaderValidator
 
-A `.glb` file made from a STEP file often has extra levels and names that say nothing. This class looks for them. It does not change the file, and YACS does not run it for you.
+Checks the start of a `.glb` file: the size, the `glTF` mark, version 2, the stated length and the first (JSON) part. It does not read the JSON or anything after it. `MeshParser` and `GlbMerger` do not call it, so call it yourself.
 
-* **`inspect(path)`**: Reads a `.glb` or `.gltf` file. It returns a `Report`.
-* **`inspectJson(gltfJson)`**: The same, from glTF JSON text.
-* **`MIN_WRAPPER_CHAIN_DEPTH`**: 3.
+* **`new GlbHeaderValidator()`**: Accepts up to 64 MiB (`DEFAULT_MAX_SIZE_BYTES`).
+* **`new GlbHeaderValidator(maxSizeBytes)`**: Your own size limit.
+* **`validate(path)`**, **`validate(bytes)`**: Returns a `GlbHeader`, or throws `CadMeshValidationException`.
 
-### Report
+### GlbHeader
 
-* **`wrapperChains`**: 3 or more nested nodes with one child each, no content, and no name or a generic name such as `Occurrence`, `SOLID` or `Part_1`.
-* **`duplicateGenericNames`**: Generic names that two or more nodes share.
-* **`emptyLeafNodes`**: Nodes with no children and no content.
-* **`hasPathologies()`**: `true` if one of the lists is not empty.
-* **`diagnostic()`**: A message that tells you to export GLB directly from Onshape. Empty if nothing was found.
-
-These are signs, not proof. An empty node can also be there on purpose.
+* **`totalLengthBytes`**: Size of the whole file.
+* **`jsonChunkLengthBytes`**: Size of the JSON part.
 
 ## CadMeshValidationException
 
