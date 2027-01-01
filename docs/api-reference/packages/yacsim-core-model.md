@@ -11,6 +11,7 @@ Start here. You load a `CadRobotConfig`, connect your mechanisms and give it to 
 * [`CadRobotSimulator`](#cadrobotsimulator): Runs it.
 * [`CadComponentConfig`](#cadcomponentconfig): One moving part.
 * [`CadRollerTelemetryConfig`](#cadrollertelemetryconfig): Speed topics for a roller.
+* [`CadMassPropertiesValidator`](#cadmasspropertiesvalidator): Stops bad mass values early.
 
 ## CadRobotConfig
 
@@ -104,3 +105,17 @@ Start here. You load a `CadRobotConfig`, connect your mechanisms and give it to 
 * **`name`**: The name in the topic.
 * **`angularVelocitySupplier`**: A function that returns the speed.
 * **`wheelRadiusMeters`**: Radius, to calculate the speed at the surface.
+
+## CadMassPropertiesValidator
+
+Checks mass values from CAD before a physics step uses them. Every method throws an `IllegalArgumentException` at once if a real object cannot have the values.
+
+* **`validate(properties)`**: Checks the mass, the center of mass and the three moments of a `CadMassProperties`.
+* **`validate(properties, centerOfMassBounds)`**: The same, and the center of mass must be inside the box.
+* **`requirePositiveFiniteMass(massKilograms)`**: The mass must be more than zero and a real number.
+* **`requireFiniteCenterOfMass(centerOfMassMeters)`**: No coordinate can be `NaN` or infinite.
+* **`requireCenterOfMassWithin(centerOfMassMeters, bounds)`**: The center of mass must be inside the box. A point on the edge is allowed.
+* **`requirePrincipalTriangleInequality(ixxKgM2, iyyKgM2, izzKgM2)`**: Each moment must be more than zero, and `Ixx + Iyy >= Izz`, `Iyy + Izz >= Ixx` and `Izz + Ixx >= Iyy`.
+* **`requireSymmetricInertiaTensor(tensorKgM2)`**: Checks a full 3x3 tensor. It must be symmetric and positive-definite, and its principal moments must pass the triangle check. It returns the principal moments from small to large.
+
+A thin plate has `Izz` exactly equal to `Ixx + Iyy`. Small rounding from CAD is allowed by `RELATIVE_TOLERANCE` (`1e-9`). The box check allows `COM_BOUNDS_TOLERANCE_METERS` (`1e-9` m).

@@ -16,6 +16,7 @@ A guide with examples is [How do I simulate a shot?](../../documentation/how-to/
 * [`RobustShotSelector`](#robustshotselector): Picks the shot that forgives small errors.
 * [`ConstantRpmKickerTrimModel`](#constantrpmkickertrimmodel): Aims with the hood at one wheel speed.
 * [`TrajectoryArcPublisher`](#trajectoryarcpublisher): Draws arcs in AdvantageScope.
+* [`TrajectoryArcDeltaFilter`](#trajectoryarcdeltafilter): Skips arcs that barely changed.
 
 ## ProjectileSpec
 
@@ -179,3 +180,17 @@ Publishes arcs and flying pieces below `/<table>/Ballistics/`. It publishes only
 * **`close()`**: Closes the topics.
 
 **Getters:** `getPublishedArcFrames()`, `getPublishedProjectileFrames()`.
+
+## TrajectoryArcDeltaFilter
+
+Decides if an arc is worth publishing again. It also limits the number of points. It does not publish anything itself, and `TrajectoryArcPublisher` does not use it for you.
+
+* **`new TrajectoryArcDeltaFilter(epsilonMeters, maxVertices)`**: Sets the smallest move that counts, in meters, and the largest number of points (at least 2).
+* **`filter(polyline)`**: Returns the points to publish. The result is empty if you should publish nothing.
+* **`reset()`**: Accepts the next valid arc, even if it did not change.
+
+The filter compares the start, the middle and the end with the last arc it accepted. It does not see a change that leaves all three in place. An arc with a value that is not a real number is rejected.
+
+An arc without points is accepted once, as an array of length 0. Publish it to clear the old arc.
+
+**Getters:** `getAcceptedFrames()`, `getSuppressedFrames()`, `getRejectedFrames()`.

@@ -20,6 +20,7 @@ The newest version is at the top. The **Not released yet** part is in the code o
 * **Landing areas**: `CorridorShuttlePlanner` throws a ball into the closest area.
 * **AdvantageScope helpers**: `AdvantageScopeComponentBridge` and `AdvantageScopeTrajectoryBridge`.
 * **Mass checks**: `CadPhysicalSpecExtractor` can reject inertia values that no real object has.
+* **Mass property checks**: `CadMassPropertiesValidator` stops a part with a bad mass, a center of mass outside its box, or inertia values that no real object has.
 * **YAPS field**: The field exporter also writes `yaps-field.json`.
 * **Subassemblies**: The Onshape exporter reads mates and cameras at every subassembly depth.
 * **Full inertia**: `CadMassProperties` and `CadManifestLoader` keep all six inertia values from JSON and URDF. The constructor with six arguments still works.

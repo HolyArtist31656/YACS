@@ -14,6 +14,7 @@ A **mesh** is a 3D shape made of triangles. YACS reads `.glb`, `.gltf`, `.obj` a
 * [`MeshFormat`](#meshformat): The file types.
 * [`GlbMerger`](#glbmerger): Combines `.glb` files.
 * [`CadMeshValidationException`](#cadmeshvalidationexception): The error for a bad file.
+* [`StepWrapperHierarchyDetector`](#stepwrapperhierarchydetector): Finds signs of a STEP conversion.
 
 ## CadAssetConfig
 
@@ -98,6 +99,24 @@ The URDF loader uses this class to join parts into one file.
 * **`translationMeters`**, **`rotation`**: Where to put it.
 * **`scale`**: Size factor. Normally 1.
 * **`noSimplify`**: `true` keeps every triangle in AdvantageScope.
+
+## StepWrapperHierarchyDetector
+
+A `.glb` file made from a STEP file often has extra levels and names that say nothing. This class looks for them. It does not change the file, and YACS does not run it for you.
+
+* **`inspect(path)`**: Reads a `.glb` or `.gltf` file. It returns a `Report`.
+* **`inspectJson(gltfJson)`**: The same, from glTF JSON text.
+* **`MIN_WRAPPER_CHAIN_DEPTH`**: 3.
+
+### Report
+
+* **`wrapperChains`**: 3 or more nested nodes with one child each, no content, and no name or a generic name such as `Occurrence`, `SOLID` or `Part_1`.
+* **`duplicateGenericNames`**: Generic names that two or more nodes share.
+* **`emptyLeafNodes`**: Nodes with no children and no content.
+* **`hasPathologies()`**: `true` if one of the lists is not empty.
+* **`diagnostic()`**: A message that tells you to export GLB directly from Onshape. Empty if nothing was found.
+
+These are signs, not proof. An empty node can also be there on purpose.
 
 ## CadMeshValidationException
 
